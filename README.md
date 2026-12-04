@@ -47,7 +47,7 @@ On Windows x64, install Git, PowerShell 7.2 or later, Visual Studio 2022 C++ x64
 .\tools\Test-Package.ps1
 ```
 
-The build compiles both executables and writes the ZIP and checksum to `dist`. It retrieves 16 headers pinned to upstream Git blobs. The package test opens the launcher in smoke-test mode, checks both executables, tests release version handling, and verifies the contents of the archive. To publish an update, change `Legend/VERSION` and push a matching `vMAJOR.MINOR.PATCH` tag. The release workflow rebuilds and tests the tagged source before publishing the download.
+The build compiles both executables and writes the ZIP and checksum to `dist`. It retrieves 16 headers pinned to upstream Git blobs. The package test opens the launcher in smoke-test mode, checks both executables, tests release version handling, and verifies the contents of the archive. To publish an update, change `Legend/VERSION` and push a matching `vMAJOR.MINOR.PATCH` tag. The release workflow rebuilds and tests the tagged source before publishing the download. To publish an existing tag that has no release yet, open **Actions → Publish Legend → Run workflow** and enter the tag.
 
 To report a problem, include your Legend version, GPU, driver, selected renderer profile and steps to reproduce. Review any screenshots or log excerpts for personal information before posting. Code changes are welcome through pull requests. [Report an issue](https://github.com/yuniskh/legend-launcher/issues) · [Open a pull request](https://github.com/yuniskh/legend-launcher/pulls)
 

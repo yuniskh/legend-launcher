@@ -3,6 +3,12 @@ on:
   push:
     tags:
       - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing release tag (for example v1.0.0)
+        required: true
+        type: string
 permissions:
   contents: read
 jobs:
@@ -15,13 +21,24 @@ jobs:
       run:
         shell: pwsh
     steps:
+      - name: Select the release tag
+        id: version
+        env:
+          MANUAL_TAG: ${{ inputs.tag }}
+        run: |
+          $tag = if ($env:GITHUB_EVENT_NAME -eq 'workflow_dispatch') { $env:MANUAL_TAG } else { $env:GITHUB_REF_NAME }
+          if ($tag -cnotmatch '^v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$') { throw 'Enter a stable version tag.' }
+          "tag=$tag" >> $env:GITHUB_OUTPUT
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
+          ref: refs/tags/${{ steps.version.outputs.tag }}
           persist-credentials: false
       - name: Check release version
+        env:
+          RELEASE_TAG: ${{ steps.version.outputs.tag }}
         run: |
           $version = (Get-Content -Raw -LiteralPath 'Legend/VERSION').Trim()
-          if ($version -cnotmatch '^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$' -or $env:GITHUB_REF_NAME -cne "v$version") { throw 'Tag and Legend version must match.' }
+          if ($env:RELEASE_TAG -cne "v$version") { throw 'Tag and Legend version must match.' }
       - name: Build both executables
         run: ./tools/Build.ps1
       - name: Test the actual download
@@ -29,5 +46,6 @@ jobs:
       - name: Publish Windows x64 ZIP and checksum
         env:
           GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ steps.version.outputs.tag }}
         run: |
-          gh release create "$env:GITHUB_REF_NAME" dist/Legend-Launcher-win-x64.zip dist/SHA256SUMS.txt --repo "$env:GITHUB_REPOSITORY" --verify-tag --latest --title "Legend Launcher $env:GITHUB_REF_NAME" --notes "Download the Windows x64 ZIP and its SHA-256 checksum. The setup guide is included. Bring your own compatible renderer and game installation."
+          gh release create "$env:RELEASE_TAG" dist/Legend-Launcher-win-x64.zip dist/SHA256SUMS.txt --repo "$env:GITHUB_REPOSITORY" --verify-tag --latest --title "Legend Launcher $env:RELEASE_TAG" --notes "Download the Windows x64 ZIP and its SHA-256 checksum. The setup guide is included. Bring your own compatible renderer and game installation."
