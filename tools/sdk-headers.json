@@ -1,0 +1,32 @@
+[
+  {
+    "name": "streamline",
+    "repository": "NVIDIA-RTX/Streamline",
+    "revision": "625db07d4bca5abc67d781c42af7e7fb0761f1b6",
+    "headers": {
+      "include/sl_appidentity.h": "d1179bae0b68afda393ef2dcfe0be03ff9d2281d",
+      "include/sl_consts.h": "15589e577df98edcbba1fcdb54e9b6cfbdc409b7",
+      "include/sl_core_api.h": "26d9f617f365b1be7c5a788b664e8ef0f5e3c2fd",
+      "include/sl_core_types.h": "a255f5c5e99aa1a3a1a8121c76b77f6e71ed1bb1",
+      "include/sl_device_wrappers.h": "5804ccbd960a7704b274fe56a8e15fd780373e78",
+      "include/sl_dlss_g.h": "67ba0a0505e4df314aeb9695f61ea3787dc26132",
+      "include/sl_result.h": "8a844b68ff555c8c1ace7c45c3a8efc69c5754b3",
+      "include/sl_struct.h": "28af1aaec7d34b5f5ede067b893809605855fc88",
+      "include/sl_version.h": "dc3041ae8b4465b31aff6fc8103465655c82a623",
+      "include/sl.h": "27b01b61fb2b2fe08f9b1736c95a89a31198dc68"
+    }
+  },
+  {
+    "name": "fidelityfx",
+    "repository": "GPUOpen-LibrariesAndSDKs/FidelityFX-SDK",
+    "revision": "7539ae8b6568ad29ed78a753404351daf3b5cca7",
+    "headers": {
+      "Kits/FidelityFX/api/include/ffx_api.h": "d351c168edad86d0f7851bfd8ff5eb77be3667f0",
+      "Kits/FidelityFX/api/include/ffx_api_types.h": "380c4c0a1bcc7eb9bb4097f1046de886f9f4c587",
+      "Kits/FidelityFX/api/include/dx12/ffx_api_dx12.h": "1b711807c597630f4a8d2dfa2572a845c069829a",
+      "Kits/FidelityFX/framegeneration/include/ffx_framegeneration.h": "823a3b4720f10e03c1fcf6db2a85d7c60d846eac",
+      "Kits/FidelityFX/framegeneration/include/ffx_framegeneration_api_types.h": "e7e514ddb6666753de3b14f720d8e6774339b0b9",
+      "Kits/FidelityFX/framegeneration/include/dx12/ffx_api_framegeneration_dx12.h": "908b300183983b78f839598c274e2cfc0fdd8651"
+    }
+  }
+]

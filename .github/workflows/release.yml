@@ -1,0 +1,33 @@
+name: Publish Legend
+on:
+  push:
+    tags:
+      - 'v*'
+permissions:
+  contents: read
+jobs:
+  release:
+    runs-on: windows-2022
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Check release version
+        run: |
+          $version = (Get-Content -Raw -LiteralPath 'Legend/VERSION').Trim()
+          if ($version -cnotmatch '^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$' -or $env:GITHUB_REF_NAME -cne "v$version") { throw 'Tag and Legend version must match.' }
+      - name: Build both executables
+        run: ./tools/Build.ps1
+      - name: Test the actual download
+        run: ./tools/Test-Package.ps1
+      - name: Publish Windows x64 ZIP and checksum
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$env:GITHUB_REF_NAME" dist/Legend-Launcher-win-x64.zip dist/SHA256SUMS.txt --repo "$env:GITHUB_REPOSITORY" --verify-tag --latest --title "Legend Launcher $env:GITHUB_REF_NAME" --notes "Download the Windows x64 ZIP and its SHA-256 checksum. The setup guide is included. Bring your own compatible renderer and game installation."

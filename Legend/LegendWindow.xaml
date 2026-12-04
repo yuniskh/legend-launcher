@@ -1,0 +1,166 @@
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Legend" Width="934" Height="774" MinWidth="350" MinHeight="340"
+        Background="#110F16" Foreground="#F7F2EF" WindowStartupLocation="CenterScreen"
+        FontFamily="Inter, Segoe UI" FontSize="14" UseLayoutRounding="True"
+        SnapsToDevicePixels="True" TextOptions.TextFormattingMode="Display">
+  <Window.Resources>
+    <ResourceDictionary>
+      <Style x:Key="Panel" TargetType="Border">
+        <Setter Property="Background" Value="#1B1922"/>
+        <Setter Property="BorderBrush" Value="#38333F"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="CornerRadius" Value="12"/>
+        <Setter Property="Padding" Value="20,15,20,16"/>
+      </Style>
+      <Style x:Key="SectionTitle" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="20"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+      </Style>
+      <Style x:Key="Caption" TargetType="TextBlock">
+        <Setter Property="Foreground" Value="#E1D9E2"/>
+        <Setter Property="FontSize" Value="13"/>
+        <Setter Property="Margin" Value="0,10,0,5"/>
+      </Style>
+      <Style x:Key="Hint" TargetType="TextBlock">
+        <Setter Property="Foreground" Value="#C0B4C3"/>
+        <Setter Property="FontSize" Value="12"/>
+        <Setter Property="TextWrapping" Value="Wrap"/>
+        <Setter Property="Margin" Value="0,4,0,0"/>
+      </Style>
+    </ResourceDictionary>
+  </Window.Resources>
+  <Grid Background="#110F16">
+    <Grid.RowDefinitions><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+    <ScrollViewer x:Name="MainScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                  CanContentScroll="False" Focusable="False">
+      <StackPanel>
+        <Grid x:Name="Hero" Height="246" ClipToBounds="True" Background="#322332">
+          <Rectangle IsHitTestVisible="False" RenderOptions.BitmapScalingMode="HighQuality">
+            <Rectangle.Fill><ImageBrush x:Name="HeroArt" Stretch="UniformToFill" AlignmentY="Bottom"/></Rectangle.Fill>
+          </Rectangle>
+          <Rectangle IsHitTestVisible="False">
+            <Rectangle.Fill>
+              <LinearGradientBrush StartPoint="0,0.5" EndPoint="1,0.5">
+                <GradientStop Offset="0" Color="#E014101A"/><GradientStop Offset="0.28" Color="#C81B1323"/>
+                <GradientStop Offset="0.63" Color="#241B101B"/><GradientStop Offset="1" Color="#00130F18"/>
+              </LinearGradientBrush>
+            </Rectangle.Fill>
+          </Rectangle>
+          <Grid MaxWidth="1180">
+            <StackPanel x:Name="HeroCopy" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="36,0,20,0">
+              <StackPanel Orientation="Horizontal" Margin="2,0,0,2">
+                <Path Data="M3,0 L7,0 3,10 -1,10 Z M10,0 L14,0 10,10 6,10 Z M17,0 L21,0 17,10 13,10 Z"
+                      Fill="#FF986D" Width="22" Height="10" VerticalAlignment="Center" Stretch="Fill"/>
+                <TextBlock Text="GAME LAUNCHER" Foreground="#FFCFB9" FontFamily="IBM Plex Mono, Consolas"
+                           FontWeight="Bold" FontSize="12" Margin="9,0,0,0"/>
+              </StackPanel>
+              <Viewbox x:Name="Wordmark" Width="332" Stretch="Uniform" HorizontalAlignment="Left" Margin="0,9,0,8"
+                       AutomationProperties.Name="Legend">
+                <Canvas Width="202" Height="38">
+                  <Path Fill="#FFF5EB" Data="M0,0 H9 V30 H25 L23,38 H0 Z
+                    M28,0 H55 L53,8 H37 V15 H51 L49,22 H37 V30 H55 L53,38 H28 Z
+                    M65,0 H90 L88,8 H69 L66,11 V27 L69,30 H79 V24 H73 L75,17 H88 V33 L83,38 H65 L57,30 V8 Z
+                    M94,0 H121 L119,8 H103 V15 H117 L115,22 H103 V30 H121 L119,38 H94 Z
+                    M124,0 H133 L148,23 V0 H157 V38 H148 L133,15 V38 H124 Z
+                    M162,0 H184 L193,9 V29 L184,38 H162 Z M171,8 V30 H180 L184,26 V12 L180,8 Z">
+                    <Path.RenderTransform><MatrixTransform Matrix="1,0,-0.18,1,7,0"/></Path.RenderTransform>
+                  </Path>
+                </Canvas>
+              </Viewbox>
+              <Border Background="#D01A1721" BorderBrush="#9C7C6F81" BorderThickness="1" CornerRadius="5"
+                      Padding="9,4" HorizontalAlignment="Left" Margin="2,5,0,0">
+                <StackPanel Orientation="Horizontal">
+                  <Path Width="14" Height="13" Stretch="Uniform" Stroke="#FFC3A5" StrokeThickness="1.5"
+                        Data="M3,4 H13 V12 H3 Z M1,6 H3 M1,10 H3 M13,6 H15 M13,10 H15 M5,2 V4 M10,2 V4 M5,12 V14 M10,12 V14 M6,6.5 H10 V9.5 H6 Z"
+                        Margin="0,0,7,0" VerticalAlignment="Center"/>
+                  <TextBlock x:Name="GpuLabel" FontSize="12" FontWeight="SemiBold" Foreground="#F3E8EE" TextTrimming="CharacterEllipsis"/>
+                </StackPanel>
+              </Border>
+            </StackPanel>
+          </Grid>
+          <Rectangle VerticalAlignment="Bottom" Height="1" Fill="#6A645063"/>
+        </Grid>
+
+        <StackPanel x:Name="OptionsArea" MaxWidth="1180" Margin="24,18,24,12">
+          <Grid x:Name="Panels">
+            <Grid.ColumnDefinitions><ColumnDefinition x:Name="LeftColumn"/><ColumnDefinition x:Name="PanelGap" Width="14"/><ColumnDefinition x:Name="RightColumn"/></Grid.ColumnDefinitions>
+            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+            <Border Style="{StaticResource Panel}">
+              <StackPanel>
+                <StackPanel Orientation="Horizontal">
+                  <Path Width="22" Height="22" Stretch="Uniform" Stroke="#FFAD89" StrokeThickness="1.6" StrokeLineJoin="Round"
+                        Data="M2,3 H22 V17 H2 Z M12,17 V21 M7,21 H17" Margin="0,0,10,0" VerticalAlignment="Center"/>
+                  <TextBlock Style="{StaticResource SectionTitle}" Text="Display"/>
+                </StackPanel>
+                <TextBlock Text="Resolution" Style="{StaticResource Caption}"/>
+                <ComboBox x:Name="ResolutionBox" AutomationProperties.Name="Output resolution"/>
+                <TextBlock Text="Window mode" Style="{StaticResource Caption}"/>
+                <ComboBox x:Name="WindowBox" AutomationProperties.Name="Window mode"/>
+                <TextBlock Text="Output frame limit" Style="{StaticResource Caption}"/>
+                <ComboBox x:Name="CapBox" AutomationProperties.Name="Output frame limit"/>
+                <TextBox x:Name="FGCap" Text="Uncapped" Visibility="Collapsed" IsReadOnly="True" Focusable="False"
+                         AutomationProperties.Name="Output frame limit with frame generation"
+                         ToolTip="Frame generation uses uncapped output and 60 Hz game timing."/>
+              </StackPanel>
+            </Border>
+            <Border x:Name="RenderingPanel" Grid.Column="2" Style="{StaticResource Panel}">
+              <StackPanel>
+                <StackPanel Orientation="Horizontal">
+                  <Path Width="22" Height="22" Stretch="Uniform" Stroke="#FFAD89" StrokeThickness="1.6" StrokeLineJoin="Round"
+                        Data="M2,7 L12,2 22,7 12,12 Z M2,12 L12,17 22,12 M2,17 L12,22 22,17" Margin="0,0,10,0" VerticalAlignment="Center"/>
+                  <TextBlock Style="{StaticResource SectionTitle}" Text="Rendering"/>
+                </StackPanel>
+                <TextBlock Text="Renderer build" Style="{StaticResource Caption}"/>
+                <ComboBox x:Name="BuildBox" AutomationProperties.Name="Renderer build"/>
+                <TextBlock Text="Anti-aliasing and upscaling" Style="{StaticResource Caption}"/>
+                <ComboBox x:Name="AABox" AutomationProperties.Name="Anti-aliasing and upscaling"/>
+                <TextBlock x:Name="AAHint" Style="{StaticResource Hint}"/>
+                <TextBlock Text="Frame generation" Style="{StaticResource Caption}"/>
+                <ComboBox x:Name="FGBox" AutomationProperties.Name="Frame generation"/>
+                <TextBlock x:Name="FGHint" Style="{StaticResource Hint}"/>
+              </StackPanel>
+            </Border>
+          </Grid>
+          <Expander x:Name="InstallOptions" Header="Installation" Margin="0,12,0,0">
+            <StackPanel Margin="0,3,0,0">
+              <TextBlock Text="Game folder" Style="{StaticResource Caption}"/>
+              <DockPanel>
+                <Button DockPanel.Dock="Right" x:Name="BrowseBtn" Content="Browse" Margin="8,0,0,0"
+                        ToolTip="Choose the folder containing the game files"/>
+                <TextBox x:Name="GamePath" AutomationProperties.Name="Game folder" ToolTip="Folder containing the game files"/>
+              </DockPanel>
+              <WrapPanel Margin="0,6,0,0">
+                <Button x:Name="ImportBtn" Content="Import renderer…" Margin="0,2,8,2" ToolTip="Choose the executable from your local compatible renderer"/>
+                <Button x:Name="GuideBtn" Content="Setup guide" Margin="0,2,8,2" ToolTip="Open the included setup guide"/>
+                <Button x:Name="RefreshBtn" Content="Refresh" Margin="0,2,8,2" ToolTip="Check installed renderers and GPU capabilities again"/>
+                <Button x:Name="UpdatesBtn" Content="Check for updates" Margin="0,2,0,2" ToolTip="Check the latest Legend release on GitHub"/>
+              </WrapPanel>
+            </StackPanel>
+          </Expander>
+          <TextBlock x:Name="Status" Visibility="Collapsed" TextWrapping="Wrap" Margin="0,12,0,2" AutomationProperties.LiveSetting="Polite"/>
+        </StackPanel>
+      </StackPanel>
+    </ScrollViewer>
+    <Border Grid.Row="1" Background="#201C26" BorderBrush="#423A48" BorderThickness="0,1,0,0">
+      <Grid x:Name="Footer" MaxWidth="1180" Margin="24,13">
+        <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+        <StackPanel x:Name="ReadyGroup" Orientation="Horizontal" Margin="0,0,8,0" VerticalAlignment="Center">
+          <Ellipse x:Name="ReadyDot" Width="7" Height="7" Fill="#A5CDB4" Margin="0,1,8,0"/>
+          <TextBlock x:Name="ReadyText" Foreground="#DDD1DD" FontWeight="SemiBold" FontSize="13" VerticalAlignment="Center"/>
+        </StackPanel>
+        <StackPanel Grid.Column="1" Orientation="Horizontal">
+          <Button x:Name="SaveBtn" Content="Save settings" MinHeight="42" Margin="0,0,10,0"/>
+          <Button x:Name="PlayBtn" Style="{DynamicResource PrimaryButton}" MinWidth="118" IsDefault="True" AutomationProperties.Name="Play">
+            <StackPanel Orientation="Horizontal">
+              <Path Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType={x:Type Button}}}" Data="M0,0 L0,12 10,6 Z"
+                    Width="10" Height="12" Margin="0,0,9,0" VerticalAlignment="Center"/>
+              <TextBlock Text="Play" VerticalAlignment="Center"/>
+            </StackPanel>
+          </Button>
+        </StackPanel>
+      </Grid>
+    </Border>
+  </Grid>
+</Window>
