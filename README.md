@@ -55,6 +55,6 @@ Each range spans the results of individual runs. These were mixed sessions with 
 
 The offline test checks the packaged application without starting either runtime. The [setup integration test](Launcher/Test-Setup.ps1) downloads both runtimes into a temporary test directory if run without a cache.
 
-The launcher code on `main` matches **Legend-Launcher-1.6.0-source.zip**. The test on this branch also checks the two-entry checksum file published with the release. The [portable release](https://github.com/yuniskh/legend-launcher/releases/tag/portable-1.6.0) predates the update to this branch, so GitHub’s automatic “Source code” archives on that release contain the earlier version. Use the named source ZIP or this branch to build 1.6.0.
+The launcher code on `main` matches **Legend-Launcher-1.6.0-source.zip**. The test on this branch also checks the two-entry checksum file published with the release. Both automatic “Source code” downloads on the [1.6.0 release](https://github.com/yuniskh/legend-launcher/releases/tag/portable-1.6.0) include the full 1.6.0 source tree. The published SHA-256 checksums cover the two named ZIPs. GitHub generates the automatic ZIP and tar.gz separately.
 
 Legend Launcher by [@yuniskh](https://github.com/yuniskh) · [MIT license](LICENSE)
