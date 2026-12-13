@@ -8,9 +8,10 @@ using System.Threading;
 using System.Windows.Forms;
 
 [assembly: AssemblyTitle("Legends Launcher")]
+[assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.8")]
 [assembly: AssemblyProduct("Legends Launcher")]
 [assembly: AssemblyDescription("Legends Launcher for VODKA 0.7.0 and LARP City 1.3.1")]
-[assembly: AssemblyVersion("1.6.0.0")]
+[assembly: AssemblyVersion("1.6.1.0")]
 
 internal static class LegendsLauncher
 {
@@ -57,6 +58,7 @@ internal static class LegendsLauncher
     private static int Main(string[] args) {
         try {
             if(args.Length!=0) throw new ArgumentException("Open Legends Launcher without arguments.");
+            System.Net.ServicePointManager.SecurityProtocol=System.Net.SecurityProtocolType.SystemDefault;
             string home=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Legends Portable");
             Directory.CreateDirectory(home);
             var config=new LauncherConfig(home);

@@ -1,10 +1,18 @@
-Legend Launcher 1.6.0  |  Windows x64
+Legend Launcher 1.6.1  |  Windows x64
 
 1. Extract the ZIP. Open Legends Launcher.exe as a standard user.
 2. Choose VODKA or LARP City. Select Install for a new setup, or Choose
    folder to use a compatible local runtime. The LARP City build is NVIDIA.
-3. Choose your existing installation folder once. Review Settings and use
+3. Choose your existing game folder once. Review Settings and use
    Check files. Select Play when ready.
+
+Legend checks for Microsoft Visual C++ v14 x64 after installing VODKA
+and when you select Check files or Play. If needed, Legend asks before
+downloading the installer from Microsoft. It verifies the fixed SHA-256
+checksum and Microsoft's signature before running the installer.
+Windows may ask for administrator approval. Legend checks again before
+play and never restarts Windows automatically. If a restart is required,
+save your work, restart Windows and select Check files again.
 
 VODKA opens by default. Close the running session before switching.
 Each runtime has its own settings, saves and cache. Switching does not

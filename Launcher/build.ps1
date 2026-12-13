@@ -13,6 +13,7 @@ foreach($ref in $refs){
 }
 $cargs+=@('/resource:choices.tsv,choices.tsv','/resource:Launcher.xaml,launcher.xaml','/resource:harbor.png,cover.png','Bootstrap.cs','Config.cs','LauncherScreen.cs','Vodka.cs')
 $cargs+='ShaderProfile.cs'
+$cargs+='VisualCpp.cs'
 $cargs+='/resource:larp-choices.tsv,larp-choices.tsv'
 $cargs+=@('Installer.cs','/resource:packages.tsv,packages.tsv','/reference:System.IO.Compression.FileSystem.dll')
 & (Join-Path $fx 'csc.exe') @cargs

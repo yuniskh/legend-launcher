@@ -62,7 +62,7 @@
     <TextBlock VerticalAlignment="Center" Foreground="#F1F1EB" FontSize="18" FontWeight="SemiBold" Text="Legends Launcher"/>
    </StackPanel>
    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="27,0,0,0"><Button x:Name="HomeTab" Style="{StaticResource Tab}" Content="Home"/><Button x:Name="SettingsTab" Style="{StaticResource Tab}" Content="Settings" Margin="4,0,0,0"/></StackPanel>
-   <TextBlock Grid.Column="2" Text="PORTABLE  /  1.6" FontSize="12" HorizontalAlignment="Right" Foreground="{StaticResource Mint}" VerticalAlignment="Center"/>
+   <TextBlock Grid.Column="2" Text="PORTABLE  /  1.6.1" FontSize="12" HorizontalAlignment="Right" Foreground="{StaticResource Mint}" VerticalAlignment="Center"/>
   </Grid></Border>
   <ScrollViewer x:Name="HomePage" Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
    <StackPanel Margin="26,19,26,7">

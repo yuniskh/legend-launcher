@@ -1,8 +1,8 @@
-# Legend Launcher 1.6.0
+# Legend Launcher 1.6.1
 
-[**Download Legend 1.6.0 for Windows x64**](https://github.com/yuniskh/legend-launcher/releases/download/portable-1.6.0/Legend-Launcher-win-x64.zip) · [Checksums](https://github.com/yuniskh/legend-launcher/releases/download/portable-1.6.0/SHA256SUMS.txt) · [Matching source ZIP](https://github.com/yuniskh/legend-launcher/releases/download/portable-1.6.0/Legend-Launcher-1.6.0-source.zip)
+[**Download Legend 1.6.1 for Windows x64**](https://github.com/yuniskh/legend-launcher/releases/download/v1.6.1/Legend-Launcher-win-x64.zip) · [SHA-256 checksum](https://github.com/yuniskh/legend-launcher/releases/download/v1.6.1/SHA256SUMS.txt) · [Source ZIP](https://github.com/yuniskh/legend-launcher/archive/refs/tags/v1.6.1.zip)
 
-Use **Legend-Launcher-win-x64.zip** to install the launcher. If you have 1.0, download 1.6.0 here and extract it into a new folder. Setup requires no PowerShell commands from comments.
+Download **Legend-Launcher-win-x64.zip** and extract it into a new folder. If VODKA needs Microsoft Visual C++, Legend now offers to install it for you. You never need to paste a command from a comment.
 
 ## RTX 5090 results at 1440p with DLSS Quality
 
@@ -17,9 +17,15 @@ Across 74 minutes and 41 seconds with VODKA, the renderer produced a new game fr
 
 1. Extract the ZIP and open **Legends Launcher.exe** on Windows x64 with .NET Framework 4.8.
 2. Pick **VODKA** or **LARP City**. Choose **Install** to fetch that version directly from its publishers, or **Choose folder** to use an existing setup.
-3. Select your existing installation once, review **Settings**, then click **Check files** and **Play**.
+3. Select your existing game folder, review **Settings** and click **Check files**. Select **Play** when ready.
 
 Close the running session before switching. Each runtime keeps its own saves, settings and pipeline cache. Choose your existing runtime folder to keep using your progress. VODKA is the default when the launcher opens.
+
+### First time using VODKA
+
+Legend checks for the Microsoft Visual C++ v14 x64 runtime after installing VODKA and when you select **Check files** or **Play**. If the required files are present, Legend skips the download.
+
+If you need the runtime, Legend asks for permission to download the installer from Microsoft. It verifies the file against a fixed SHA-256 checksum and checks Microsoft's digital signature before running it. Windows may ask for administrator approval. Legend checks again before play and never restarts Windows automatically. If the installer requires a restart, save your work, restart Windows and select **Check files** again.
 
 ## What I measured
 
@@ -55,6 +61,6 @@ Each range spans the results of individual runs. These were mixed sessions with 
 
 The offline test checks the packaged application without starting either runtime. The [setup integration test](Launcher/Test-Setup.ps1) downloads both runtimes into a temporary test directory if run without a cache.
 
-The launcher code on `main` matches **Legend-Launcher-1.6.0-source.zip**. The test on this branch also checks the two-entry checksum file published with the release. Both automatic “Source code” downloads on the [1.6.0 release](https://github.com/yuniskh/legend-launcher/releases/tag/portable-1.6.0) include the full 1.6.0 source tree. The published SHA-256 checksums cover the two named ZIPs. GitHub generates the automatic ZIP and tar.gz separately.
+The checksum on the [1.6.1 release](https://github.com/yuniskh/legend-launcher/releases/tag/v1.6.1) covers **Legend-Launcher-win-x64.zip**. GitHub generates the source ZIP and tar.gz from the same `v1.6.1` tag.
 
 Legend Launcher by [@yuniskh](https://github.com/yuniskh) · [MIT license](LICENSE)

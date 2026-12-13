@@ -85,6 +85,8 @@ internal sealed partial class LauncherConfig {
     }
     internal void ValidateRuntime(){
         VerifyBase();
+        if(Vodka && VisualCpp.Detect(Root)!=VisualCpp.Need.Ready)
+            throw new InvalidOperationException(VisualCpp.Missing);
         var cfg=ReadValues();
         if(Setting.Same(cfg["upscaler"],"dlss"))RequireFile(Vodka?@"dlss\nvngx_dlss.dll":@"bin\dlss\nvngx_dlss.dll");
         if(Setting.Same(cfg["frame_generator"],"dlss") && !Setting.Same(cfg["frame_generation"],"off") && !Setting.Same(cfg["frame_generation"],"default")){

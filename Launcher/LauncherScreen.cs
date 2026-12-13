@@ -114,6 +114,7 @@ internal sealed partial class LauncherScreen
             if(config.RuntimePresent)picker.SelectedPath=config.Root;
             if(picker.ShowDialog(new WindowOwner(new WindowInteropHelper(Window).Handle))!=Forms.DialogResult.OK)return;
             SelectRuntime(config.Vodka,picker.SelectedPath);
+            if(!error && config.RuntimePresent)VisualCppReady();
         }
     }
     string Value(string key){string value;return edits.TryGetValue(key,out value)?value:saved[key];}
@@ -200,7 +201,7 @@ internal sealed partial class LauncherScreen
         readonly IntPtr handle;internal WindowOwner(IntPtr handle){this.handle=handle;}public IntPtr Handle{get{return handle;}}
     }
     void VerifyRuntime(){
-        if(verifying)return;
+        if(verifying||isBusy||!VisualCppReady())return;
         inspectedRoot=null;
         verifying=true;Notice("Checking "+config.RuntimeName+"…",false);
         var ui=Window.Dispatcher;
@@ -214,7 +215,9 @@ internal sealed partial class LauncherScreen
     }
     void Play(){
         try{
+            if(verifying||isBusy)return;
             if(!config.RuntimePresent){InstallSelected();return;}
+            if(!VisualCppReady())return;
             if(!config.GamePresent()){PickGame();return;}
             if(edits.Count>0&&!Apply())return;
             config.StartGame();closingToPlay=true;Window.Close();

@@ -10,8 +10,8 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 
-// All paths and SHA-256 pins come from the embedded manifest. No downloaded
-// scripts or installers are executed. Both installs use a fresh directory.
+// Both runtime packages are extracted without executing code. The optional
+// Microsoft Visual C++ prerequisite uses a separate, signed installer.
 internal static class RuntimeSetup {
     const long MaxSize=768L*1024*1024;
     internal static void Verify(string path,string sha256){
@@ -31,30 +31,33 @@ internal static class RuntimeSetup {
         Directory.CreateDirectory(Path.GetDirectoryName(file));
         return file;
     }
-    static void Fetch(string url,string target,CancellationToken token){
+    internal static void Fetch(string url,string target,CancellationToken token,bool microsoft=false){
         var uri=new Uri(url);
+        long limit=microsoft?32L*1024*1024:MaxSize;
         for(int attempt=0;attempt<6;attempt++){
             token.ThrowIfCancellationRequested();
+            bool trustedHost=microsoft?uri.Host=="download.visualstudio.microsoft.com":
+                new[]{"github.com","release-assets.githubusercontent.com","objects.githubusercontent.com",
+                      "raw.githubusercontent.com","api.nuget.org","globalcdn.nuget.org"}.Contains(uri.Host);
             if(uri.Scheme!="https"||!uri.IsDefaultPort||uri.UserInfo.Length!=0||
-               !new[]{"github.com","release-assets.githubusercontent.com","objects.githubusercontent.com",
-                      "raw.githubusercontent.com","api.nuget.org","globalcdn.nuget.org"}.Contains(uri.Host))
+               !trustedHost)
                 throw new InvalidDataException("Unexpected download location.");
             var request=(HttpWebRequest)WebRequest.Create(uri);
-            request.UserAgent="Legend-Launcher/1.6";request.Timeout=60000;request.ReadWriteTimeout=90000;
+            request.UserAgent="Legend-Launcher/1.6.1";request.Timeout=60000;request.ReadWriteTimeout=90000;
             request.AllowAutoRedirect=false;
             using(token.Register(request.Abort))
             using(var response=(HttpWebResponse)request.GetResponse()){
                 if((int)response.StatusCode>=300 && (int)response.StatusCode<400){
                     uri=new Uri(uri,response.Headers["Location"]);continue;
                 }
-                if(response.StatusCode!=HttpStatusCode.OK||response.ContentLength>MaxSize)
+                if(response.StatusCode!=HttpStatusCode.OK||response.ContentLength>limit)
                     throw new IOException("Unexpected response from "+uri.Host);
                 using(Stream input=response.GetResponseStream())
                 using(var output=new FileStream(target,FileMode.CreateNew,FileAccess.Write,FileShare.None)){
                     byte[] buffer=new byte[131072]; int n;
                     while((n=input.Read(buffer,0,buffer.Length))!=0){
                         token.ThrowIfCancellationRequested();
-                        if(output.Position+n>MaxSize)throw new IOException("Download exceeds size limit.");
+                        if(output.Position+n>limit)throw new IOException("Download exceeds size limit.");
                         output.Write(buffer,0,n);
                     }
                 }
@@ -179,7 +182,8 @@ internal sealed partial class LauncherScreen {
                 verifying=false;download.Dispose();download=null;
                 if(failure!=null){Notice(failure,true);return;}
                 SelectRuntime(vodka,target);
-                if(config.RuntimePresent && config.Root==target)Notice(config.ShortName+" installed. Review settings before playing.",false);
+                if(!error && config.RuntimePresent && config.Root==target && VisualCppReady())
+                    Notice(config.ShortName+" installed. Review settings before playing.",false);
             }));
         });
     }
