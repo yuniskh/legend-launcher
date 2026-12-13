@@ -54,6 +54,17 @@ $checksumPath = Join-Path (Split-Path -Parent $archivePath) 'SHA256SUMS.txt'
 $sum = Get-LegendDigest ([IO.File]::OpenRead($archivePath))
 $expectedLine = $sum + '  ' + [IO.Path]::GetFileName($archivePath) + [char]10
 $actualLine = [Text.UTF8Encoding]::new($false,$true).GetString([IO.File]::ReadAllBytes($checksumPath))
+# Build-Dual writes a single binary checksum. The portable release also
+# lists its matching source ZIP. Accept only these two exact layouts.
+if ($actualLine -cne $expectedLine) {
+    $sourceName = 'Legend-Launcher-1.6.0-source.zip'
+    $sourcePath = Join-Path (Split-Path -Parent $archivePath) $sourceName
+    $sourceHash = 'cc3af92511f983481cde17b9fcda12069346ede3961244f16c7d9459c63fa5f2'
+    $expectedLine += $sourceHash + '  ' + $sourceName + [char]10
+    if (Test-Path -LiteralPath $sourcePath -PathType Leaf) {
+        Confirm-Legend ((Get-LegendDigest ([IO.File]::OpenRead($sourcePath))) -ceq $sourceHash) 'portable source archive digest'
+    }
+}
 Confirm-Legend ($actualLine -ceq $expectedLine) 'SHA-256 and UTF-8 checksum format'
 
 function Test-LegendArchive {

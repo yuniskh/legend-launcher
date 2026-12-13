@@ -1,10 +1,17 @@
-# Legend Launcher 1.6
+# Legend Launcher 1.6.0
 
-**50.76 rendered FPS · 93.27 displayed FPS · 1440p DLSS Quality**
+[**Download Legend 1.6.0 for Windows x64**](https://github.com/yuniskh/legend-launcher/releases/download/portable-1.6.0/Legend-Launcher-win-x64.zip) · [Checksums](https://github.com/yuniskh/legend-launcher/releases/download/portable-1.6.0/SHA256SUMS.txt) · [Matching source ZIP](https://github.com/yuniskh/legend-launcher/releases/download/portable-1.6.0/Legend-Launcher-1.6.0-source.zip)
 
-That’s what I measured across 74 minutes and 41 seconds with VODKA on my RTX 5090. With 2× frame generation on, the screen showed a new frame about every 10.7 ms on average. The renderer produced a new game frame about every 19.7 ms.
+Use **Legend-Launcher-win-x64.zip** to install the launcher. If you have 1.0, download 1.6.0 here and extract it into a new folder. Setup requires no PowerShell commands from comments.
 
-[**Download Legend for Windows x64**](https://github.com/yuniskh/legend-launcher/releases/download/v1.6.0/Legend-Launcher-win-x64.zip) · [SHA-256 checksum](https://github.com/yuniskh/legend-launcher/releases/download/v1.6.0/SHA256SUMS.txt) · [Full measurements](benchmarks/README.md)
+## RTX 5090 results at 1440p with DLSS Quality
+
+| Runtime | Real rendered FPS | Displayed FPS including 2× frame generation |
+| --- | ---: | ---: |
+| VODKA 0.7.0 | **50.76** | **93.27** |
+| LARP City 1.3.1 | **45.03** | Unmeasured |
+
+Across 74 minutes and 41 seconds with VODKA, the renderer produced a new game frame about every 19.7 ms. With generated frames included, the display showed a frame about every 10.7 ms. Both figures come from the same sessions with frame generation enabled. [Full measurements](benchmarks/README.md)
 
 ## Try both runtimes
 
@@ -46,6 +53,8 @@ Each range spans the results of individual runs. These were mixed sessions with 
 .\tools\Test-Dual.ps1
 ```
 
-The offline test checks the packaged application without starting either runtime. The [setup integration test](Launcher/Test-Setup.ps1) downloads both runtimes into a temporary test directory if run without a cache. The earlier [1.0 release](https://github.com/yuniskh/legend-launcher/releases/tag/v1.0.0) remains available.
+The offline test checks the packaged application without starting either runtime. The [setup integration test](Launcher/Test-Setup.ps1) downloads both runtimes into a temporary test directory if run without a cache.
+
+The launcher code on `main` matches **Legend-Launcher-1.6.0-source.zip**. The test on this branch also checks the two-entry checksum file published with the release. The [portable release](https://github.com/yuniskh/legend-launcher/releases/tag/portable-1.6.0) predates the update to this branch, so GitHub’s automatic “Source code” archives on that release contain the earlier version. Use the named source ZIP or this branch to build 1.6.0.
 
 Legend Launcher by [@yuniskh](https://github.com/yuniskh) · [MIT license](LICENSE)
