@@ -1,0 +1,22 @@
+Legend Launcher 1.6.0  |  Windows x64
+
+1. Extract the ZIP. Open Legends Launcher.exe as a standard user.
+2. Choose VODKA or LARP City. Select Install for a new setup, or Choose
+   folder to use a compatible local runtime. The LARP City build is NVIDIA.
+3. Choose your existing installation folder once. Review Settings and use
+   Check files. Select Play when ready.
+
+VODKA opens by default. Close the running session before switching.
+Each runtime has its own settings, saves and cache. Switching does not
+copy progress. Keep using your original runtime folder to keep its saves.
+
+Install contacts the upstream publishers after confirmation. It needs
+about 501 MiB for VODKA or 128 MiB for LARP City in downloads. Allow
+2 GB of free space for setup plus room for your pipeline cache.
+Files live under %LOCALAPPDATA%\Legends Portable unless you choose an
+existing folder. This launcher uses .NET Framework 4.8 and is unsigned.
+
+The NVIDIA shader memory indicator is read-only. The public launcher
+does not edit driver settings. No performance recorder is included.
+Report problems or share your own timing results on GitHub.
+https://github.com/yuniskh/legend-launcher

@@ -1,0 +1,81 @@
+﻿param([string]$Cache)
+$ErrorActionPreference='Stop'
+$base=Join-Path ([IO.Path]::GetTempPath()) ('Legend-'+[guid]::NewGuid().ToString('N').Substring(0,16))
+$homePath=Join-Path $base 'Profile'
+$testGame=Join-Path $base 'Test title'
+$testVodka=Join-Path $base 'VODKA'
+$testLarp=Join-Path $base 'Larp'
+foreach($p in $homePath,$testGame,$testVodka,$testLarp){[void][IO.Directory]::CreateDirectory($p)}
+[IO.File]::WriteAllText((Join-Path $testGame 'game_scarlett_master.exe'),'Unit-test marker. Not a program.')
+Add-Type -AssemblyName PresentationFramework,PresentationCore,WindowsBase
+$asm=[Reflection.Assembly]::LoadFile((Join-Path $PSScriptRoot 'Share\Legends Launcher.exe'))
+$fi=[Reflection.BindingFlags]'Public,NonPublic,Instance'
+$ct=$asm.GetType('LauncherConfig')
+function Confirm-Legends($value,$label){if(!$value){throw "Failed $label"};Write-Output "PASS $label"}
+function New-LegendsConfig([bool]$vodka,$path=$null){
+ if($null -ne $path){$path=[string]$path}
+ $ct.GetConstructors($fi)[0].Invoke([object[]]@([string]$homePath,$path,$vodka))
+}
+function Get-LegendsField($item,$name){$item.GetType().GetField($name,$fi).GetValue($item)}
+function Invoke-LegendsMethod($item,[string]$name,[object[]]$arguments=@()){$item.GetType().GetMethod($name,$fi).Invoke($item,$arguments)}
+function Set-LegendsField($cfg,$name,$value){
+ $vals=Invoke-LegendsMethod $cfg Load
+ $dict=New-Object 'System.Collections.Generic.Dictionary[string,string]'
+ $dict.Add($name,$value)
+ $null=Invoke-LegendsMethod $cfg Save @($dict.PSObject.BaseObject,$vals.PSObject.BaseObject)
+}
+$new=New-LegendsConfig $true
+Confirm-Legends (!(Invoke-LegendsMethod $new get_RuntimePresent)) 'clean first run'
+$app=New-Object Windows.Application
+$ui=$asm.GetType('LauncherScreen').GetConstructors($fi)[0].Invoke([object[]]@($new.PSObject.BaseObject))
+$window=Get-LegendsField $ui Window
+function Click-LegendsButton([string]$name){
+ $button=$window.FindName($name)
+ $button.RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Button]::ClickEvent,$button))
+}
+Confirm-Legends ($window.FindName('PlayLabel').Text -eq 'Install VODKA') 'default to VODKA'
+Click-LegendsButton LarpButton
+Confirm-Legends ($window.FindName('PlayLabel').Text -eq 'Install LARP City') 'empty LARP route'
+Click-LegendsButton VodkaButton
+$install=$asm.GetType('RuntimeSetup').GetMethod('Install',[Reflection.BindingFlags]'Static,NonPublic')
+$sourceCache=if($Cache){(Resolve-Path -LiteralPath $Cache).ProviderPath}else{$null}
+$testVodka=$install.Invoke($null,[object[]]@($homePath.PSObject.BaseObject,$true,$null,[Threading.CancellationToken]::None,$sourceCache))
+$testLarp=$install.Invoke($null,[object[]]@($homePath.PSObject.BaseObject,$false,$null,[Threading.CancellationToken]::None,$sourceCache))
+$lb=Join-Path $testLarp 'bin'
+$refused=$false
+try{$null=$install.Invoke($null,[object[]]@($homePath.PSObject.BaseObject,$false,$null,[Threading.CancellationToken]::None,$sourceCache))}catch{$refused=$_.Exception.GetBaseException().Message.Contains('preserved')}
+Confirm-Legends $refused 'existing install protected'
+Confirm-Legends (!(Get-ChildItem -LiteralPath $homePath -File -Recurse|Where-Object Extension -in '.cmd','.bat','.ps1')) 'no installer scripts staged'
+Invoke-LegendsMethod $new SetGameFolder @([string]$testGame)
+foreach($v in $true,$false){
+ $dir=if($v){$testVodka}else{$testLarp}
+ $exe=if($v){Join-Path $testVodka 'vodka.exe'}else{Join-Path $lb 'larp.exe'}
+ Invoke-LegendsMethod $ui SelectRuntime @($v,[string]$dir)
+ $config=New-LegendsConfig $v
+ Confirm-Legends ((Get-LegendsField $config Root) -eq $dir) 'remember independent path'
+ Invoke-LegendsMethod $ui SmokeCheck
+ Confirm-Legends ((Test-Path -LiteralPath (Join-Path $dir 'data\7952987A\settings.ini')) -and (Test-Path -LiteralPath (Join-Path $dir 'cache'))) 'fresh settings and cache'
+ Invoke-LegendsMethod $config ValidateGame
+ $plan=Invoke-LegendsMethod $config LaunchCommand
+ Confirm-Legends ($plan.FileName -eq $exe -and $plan.WorkingDirectory -eq $dir -and !$plan.UseShellExecute -and $plan.EnvironmentVariables['LARP_SESSION_WATCH'] -eq '0' -and $plan.EnvironmentVariables['LARP_DATA_DIR'] -eq (Join-Path $dir 'data') -and $plan.Arguments.Contains('"'+(Join-Path $testGame 'game_scarlett_master.exe')+'"')) 'direct command routing only'
+ $schema=Get-LegendsField $config ByKey
+ foreach($key in $schema.Keys){$op=$schema[$key];foreach($value in (Get-LegendsField $op Choices)){if((Invoke-LegendsMethod $op Normalize @($value)) -ne $value){throw $key}}}
+ Confirm-Legends ($schema.Count -gt 110) "all choices for $($schema.Count) settings"
+ Set-LegendsField $config 'frame_rate' $(if($v){'40'}else{'30'})
+ Set-LegendsField $config 'console_mode' $(if($v){'s'}else{'x'})
+ Set-LegendsField $config 'resolution' $(if($v){'2560x1440'}else{'1920x1080'})
+}
+Click-LegendsButton VodkaButton
+Confirm-Legends ($window.FindName('PlayLabel').Text -eq 'Play VODKA' -and $window.FindName('StatRate').Text -eq '40 FPS' -and $window.FindName('StatResolution').Text -like '2560*1440') 'switch to VODKA isolated settings'
+Click-LegendsButton LarpButton
+Confirm-Legends ($window.FindName('PlayLabel').Text -eq 'Play LARP City' -and $window.FindName('StatRate').Text -eq '30 FPS' -and $window.FindName('StatResolution').Text -like '1920*1080') 'switch to LARP City isolated settings'
+$vPlan=Invoke-LegendsMethod (New-LegendsConfig $true) LaunchCommand
+$lPlan=Invoke-LegendsMethod (New-LegendsConfig $false) LaunchCommand
+Confirm-Legends ($vPlan.Arguments -like '*--console series-s*' -and !$vPlan.EnvironmentVariables.ContainsKey('LARP_FRAME_RATE') -and $lPlan.Arguments -notlike '*--console*' -and $lPlan.EnvironmentVariables['LARP_FRAME_RATE'] -eq '30') 'independent console and cap routing'
+$bad=Join-Path $base 'Untrusted'
+[void][IO.Directory]::CreateDirectory($bad)
+[IO.File]::WriteAllText((Join-Path $bad 'vodka.exe'),'test marker')
+$rejected=$false
+try{Invoke-LegendsMethod (New-LegendsConfig $true $bad) RememberRuntime}catch{$rejected=$_.Exception.GetBaseException().Message.Contains('SHA-256')}
+Confirm-Legends ($rejected -and !(Test-Path -LiteralPath (Join-Path $bad 'data'))) 'reject executable mismatch before initialization'
+Write-Output 'Complete. No runtime was launched. Test directory stays private.'

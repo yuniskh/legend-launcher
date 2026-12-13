@@ -1,0 +1,186 @@
+using System;
+using System.IO;
+using System.IO.Compression;
+using System.Collections.Generic;
+using System.Linq;
+using System.Net;
+using System.Security.Cryptography;
+using System.Threading;
+using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Controls;
+
+// All paths and SHA-256 pins come from the embedded manifest. No downloaded
+// scripts or installers are executed. Both installs use a fresh directory.
+internal static class RuntimeSetup {
+    const long MaxSize=768L*1024*1024;
+    internal static void Verify(string path,string sha256){
+        using(var input=File.OpenRead(path))
+        using(var sha=SHA256.Create()){
+            if(BitConverter.ToString(sha.ComputeHash(input)).Replace("-","")!=sha256)
+                throw new InvalidDataException("SHA-256 mismatch. Installation stopped.");
+        }
+    }
+    internal static string Child(string root,string name){
+        if(String.IsNullOrEmpty(name) || Path.IsPathRooted(name) || name.IndexOfAny(new[]{':','\\'})>=0 ||
+           name.Split('/').Any(v=>v.Length==0 || v.TrimEnd(' ','.')!=v || v.IndexOfAny(Path.GetInvalidFileNameChars())>=0))
+            throw new InvalidDataException("Unsafe archive path.");
+        string prefix=Path.GetFullPath(root).TrimEnd('\\')+"\\";
+        string file=Path.GetFullPath(Path.Combine(prefix,name));
+        if(!file.StartsWith(prefix,StringComparison.OrdinalIgnoreCase))throw new InvalidDataException("Archive outside destination.");
+        Directory.CreateDirectory(Path.GetDirectoryName(file));
+        return file;
+    }
+    static void Fetch(string url,string target,CancellationToken token){
+        var uri=new Uri(url);
+        for(int attempt=0;attempt<6;attempt++){
+            token.ThrowIfCancellationRequested();
+            if(uri.Scheme!="https"||!uri.IsDefaultPort||uri.UserInfo.Length!=0||
+               !new[]{"github.com","release-assets.githubusercontent.com","objects.githubusercontent.com",
+                      "raw.githubusercontent.com","api.nuget.org","globalcdn.nuget.org"}.Contains(uri.Host))
+                throw new InvalidDataException("Unexpected download location.");
+            var request=(HttpWebRequest)WebRequest.Create(uri);
+            request.UserAgent="Legend-Launcher/1.6";request.Timeout=60000;request.ReadWriteTimeout=90000;
+            request.AllowAutoRedirect=false;
+            using(token.Register(request.Abort))
+            using(var response=(HttpWebResponse)request.GetResponse()){
+                if((int)response.StatusCode>=300 && (int)response.StatusCode<400){
+                    uri=new Uri(uri,response.Headers["Location"]);continue;
+                }
+                if(response.StatusCode!=HttpStatusCode.OK||response.ContentLength>MaxSize)
+                    throw new IOException("Unexpected response from "+uri.Host);
+                using(Stream input=response.GetResponseStream())
+                using(var output=new FileStream(target,FileMode.CreateNew,FileAccess.Write,FileShare.None)){
+                    byte[] buffer=new byte[131072]; int n;
+                    while((n=input.Read(buffer,0,buffer.Length))!=0){
+                        token.ThrowIfCancellationRequested();
+                        if(output.Position+n>MaxSize)throw new IOException("Download exceeds size limit.");
+                        output.Write(buffer,0,n);
+                    }
+                }
+                return;
+            }
+        }
+        throw new IOException("Download redirected too many times.");
+    }
+    static void ExtractRuntime(string zipFile,string root,bool vodka,CancellationToken token){
+        long expanded=0;
+        using(var zip=ZipFile.OpenRead(zipFile)){
+            foreach(var e in zip.Entries){
+                token.ThrowIfCancellationRequested();
+                if(e.Name.Length==0)continue;
+                string name=e.FullName;
+                if(!vodka){
+                    if(!name.StartsWith("Larp/",StringComparison.Ordinal))throw new InvalidDataException("Unexpected package layout.");
+                    name=name.Substring(5);
+                }
+                // Use only the rendering package, shaders, licenses and documentation.
+                if(vodka){
+                    if(name!="vodka.exe" && name!="LICENSE" && name!="README.md" && name!="CHANGELOG.md"
+                        && !name.StartsWith("shader-replace/") && !name.StartsWith("licenses/"))continue;
+                }else{
+                    if(name!="bin/larp.exe" && name!="options.ini" && !name.StartsWith("bin/shader-replace/")
+                       && !(name.StartsWith("bin/")&&name.EndsWith(".dll")) && !name.EndsWith(".txt") && !name.EndsWith(".md"))continue;
+                }
+                expanded+=e.Length;
+                if(expanded>MaxSize)throw new InvalidDataException("Archive exceeds size limit.");
+                e.ExtractToFile(Child(root,name),false);
+            }
+        }
+    }
+    // The test harness can supply a local cache by digest. Every input, even
+    // a cached one, must match the embedded pin before it is opened.
+    internal static string Install(string home,bool vodka,Action<string> status,CancellationToken token,string cache=null){
+        string dest=Path.Combine(home,vodka?"VODKA-0.7.0":"Runtime");
+        if(Directory.Exists(dest)||File.Exists(dest))throw new IOException("Existing folder preserved. Choose the runtime folder or move your old installation first.");
+        string stage=Path.Combine(home,"setup-"+Guid.NewGuid().ToString("N").Substring(0,16));
+        if(Directory.Exists(stage))throw new IOException("Setup folder already exists.");
+        string root=Path.Combine(stage,"new");
+        var packages=new Dictionary<string,string>();
+        Directory.CreateDirectory(root);
+        try{
+            using(var stream=LegendsLauncher.Resource("packages.tsv"))
+            using(var manifest=new StreamReader(stream)){
+                string line;
+                while((line=manifest.ReadLine())!=null){
+                    token.ThrowIfCancellationRequested();
+                    if(line.Length==0)continue;
+                    var parts=line.Split('\t');string kind=parts[0],key=parts[1],src=parts[2],digest=parts[3];
+                    if(kind=="runtime" ? key!=(vodka?"VODKA":"LARP") : !vodka)continue;
+                    if(kind=="member"){
+                        using(var zip=ZipFile.OpenRead(packages[key])){
+                            var entry=zip.GetEntry(src);
+                            if(entry==null||entry.Length>MaxSize)throw new InvalidDataException("Unexpected "+key+" package.");
+                            string file=Child(root,parts[4]);
+                            entry.ExtractToFile(file,false);Verify(file,digest);
+                        }
+                    }else{
+                        if(status!=null)status("Downloading and verifying "+key+"…");
+                        string file=Path.Combine(stage,digest);
+                        if(cache==null)Fetch(src,file,token);
+                        else File.Copy(Path.Combine(cache,digest),file,false);
+                        Verify(file,digest);
+                        if(kind=="runtime")ExtractRuntime(file,root,vodka,token);
+                        else if(kind=="direct")File.Move(file,Child(root,parts[4]));
+                        else if(kind=="archive")packages.Add(key,file);
+                        else throw new InvalidDataException("Unknown package type.");
+                    }
+                }
+            }
+            token.ThrowIfCancellationRequested();
+            if(vodka)File.WriteAllText(Path.Combine(root,"vodka-portable.txt"),"");
+            var check=new LauncherConfig(home,root,vodka);
+            check.VerifyBase();
+            Directory.CreateDirectory(Path.Combine(root,"cache"));
+            File.WriteAllText(Child(root,"data/7952987A/settings.ini"),"[picture]\r\n");
+            token.ThrowIfCancellationRequested();
+            Directory.Move(root,dest);
+            return dest;
+        }finally{
+            // A generated, private staging path only. Never clean up an install.
+            try{Directory.Delete(stage,true);}catch(IOException){}catch(UnauthorizedAccessException){}
+        }
+    }
+}
+
+internal sealed partial class LauncherScreen {
+    CancellationTokenSource download;
+    partial void ConfigureInstaller(){
+        Get<Button>("InstallButton").Click+=delegate{InstallSelected();};
+    }
+    partial void RefreshInstaller(){
+        var btn=Get<Button>("InstallButton");
+        btn.Visibility=config.RuntimePresent?Visibility.Collapsed:Visibility.Visible;
+        btn.IsEnabled=download!=null || (!isBusy&&!verifying);
+        btn.Content=download!=null?"Cancel":"Install";
+        if(!config.RuntimePresent){
+            Get<TextBlock>("PlayLabel").Text=download!=null?"Installing…":"Install "+config.ShortName;
+            System.Windows.Automation.AutomationProperties.SetName(Get<Button>("PlayButton"),Get<TextBlock>("PlayLabel").Text);
+        }
+    }
+    void InstallSelected(){
+        if(download!=null){download.Cancel();return;}
+        if(isBusy||verifying||config.RuntimePresent)return;
+        if(edits.Count!=0){Notice("Apply or discard your edits first.",true);return;}
+        bool vodka=config.Vodka;
+        string blurb=vodka?"VODKA 0.7.0 and its Microsoft, SDL, NVIDIA and AMD graphics components":"LARP City 1.3.1, NVIDIA Windows package";
+        string note="Download "+blurb+" from upstream publishers?\n\nLegend verifies SHA-256 hashes and installs in your local app data. Each runtime keeps separate saves. You can also choose an existing folder.\n\nOnly install software you trust.";
+        if(MessageBox.Show(Window,note,"Install "+config.ShortName,MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
+        string home=config.Home;
+        verifying=true;download=new CancellationTokenSource();
+        var token=download.Token;var ui=Window.Dispatcher;
+        Notice("Preparing "+config.ShortName+"…",false);
+        Task.Run(delegate{
+            string target=null,failure=null;
+            try{
+                target=RuntimeSetup.Install(home,vodka,msg=>ui.BeginInvoke(new Action(delegate{Notice(msg,false);})),token);
+            }catch(Exception e){failure=token.IsCancellationRequested?"Installation canceled.":e.Message;}
+            ui.BeginInvoke(new Action(delegate{
+                verifying=false;download.Dispose();download=null;
+                if(failure!=null){Notice(failure,true);return;}
+                SelectRuntime(vodka,target);
+                if(config.RuntimePresent && config.Root==target)Notice(config.ShortName+" installed. Review settings before playing.",false);
+            }));
+        });
+    }
+}

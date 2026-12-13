@@ -1,0 +1,136 @@
+#requires -Version 5.1
+[CmdletBinding()]
+param([string]$Archive = (Join-Path (Split-Path -Parent $PSScriptRoot) 'dist/Legend-Launcher-win-x64.zip'),
+      [Parameter(DontShow)][string]$StageName)
+$ErrorActionPreference = 'Stop'
+$root = Split-Path -Parent $PSScriptRoot
+$archivePath = (Resolve-Path -LiteralPath $Archive).ProviderPath
+$stageParent = [IO.Path]::GetFullPath((Join-Path $root '.build'))
+
+# Test the packaged WPF code on its target framework, even when CI invokes pwsh.
+if (!$StageName) {
+    $winPS = Join-Path $env:WINDIR 'System32\WindowsPowerShell\v1.0\powershell.exe'
+    $StageName = 'offline-' + [guid]::NewGuid().ToString('N')
+    $stage = Join-Path $stageParent $StageName
+    if (Test-Path -LiteralPath $stage) { throw 'Test folder already exists.' }
+    [void][IO.Directory]::CreateDirectory($stage)
+    try {
+        & $winPS -NoProfile -NonInteractive -STA -File $PSCommandPath -Archive $archivePath -StageName $StageName
+        if ($LASTEXITCODE) { throw "Offline checks failed with exit code $LASTEXITCODE." }
+    } finally {
+        $verified = [IO.Path]::GetFullPath($stage)
+        if ([IO.Path]::GetDirectoryName($verified) -eq $stageParent -and [IO.Path]::GetFileName($verified) -match '^offline-[a-f0-9]{32}$' -and
+            !((Get-Item -LiteralPath $verified).Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+            Remove-Item -LiteralPath $verified -Recurse -Force
+        }
+    }
+    return
+}
+if ($StageName -cnotmatch '^offline-[a-f0-9]{32}$') { throw 'Unexpected test folder.' }
+$stage = Join-Path $stageParent $StageName
+if (![Environment]::Is64BitProcess -or [Threading.Thread]::CurrentThread.ApartmentState -ne 'STA') {
+    throw 'Run this test with 64-bit pwsh or Windows PowerShell 5.1 -STA.'
+}
+Add-Type -AssemblyName System.IO.Compression.FileSystem,PresentationFramework,PresentationCore,WindowsBase
+function Get-LegendDigest([IO.Stream]$Source) {
+    $hash = [Security.Cryptography.SHA256]::Create()
+    try { return [BitConverter]::ToString($hash.ComputeHash($Source)).Replace('-','').ToLowerInvariant() }
+    finally { $hash.Dispose(); $Source.Dispose() }
+}
+function Confirm-Legend([bool]$Condition, [string]$Description) {
+    if (!$Condition) { throw "Failed check - $Description" }
+    Write-Output "PASS $Description"
+}
+function Test-PrivateContent([byte[]]$Bytes) {
+    # Scan printable UTF-8 and both possible UTF-16LE alignments of .NET strings.
+    $bad = '(?i)([a-z]:[\\/]Users[\\/]|[a-z]:[\\/].{0,100}\.pdb\b|-----BEGIN [A-Z ]*PRIVATE KEY-----|github_pat_[a-z0-9_]{30,}|gh[pousr]_[a-z0-9]{30,}|[a-z0-9.+_-]{2,64}@[a-z0-9.-]{3,253}\.[a-z]{2,24}|SARC[0-9]{4}~|original-save-hashes\.json|LegendsSessionWatch\.exe|PresentMon\.exe|LegendsShaderSetup\.exe)'
+    if ([Text.Encoding]::UTF8.GetString($Bytes) -match $bad) { return $true }
+    foreach ($offset in 0,1) {
+        if ([Text.Encoding]::Unicode.GetString($Bytes,$offset,$Bytes.Length-$offset) -match $bad) { return $true }
+    }
+    return $false
+}
+$checksumPath = Join-Path (Split-Path -Parent $archivePath) 'SHA256SUMS.txt'
+$sum = Get-LegendDigest ([IO.File]::OpenRead($archivePath))
+$expectedLine = $sum + '  ' + [IO.Path]::GetFileName($archivePath) + [char]10
+$actualLine = [Text.UTF8Encoding]::new($false,$true).GetString([IO.File]::ReadAllBytes($checksumPath))
+Confirm-Legend ($actualLine -ceq $expectedLine) 'SHA-256 and UTF-8 checksum format'
+
+function Test-LegendArchive {
+    $zip = [IO.Compression.ZipFile]::OpenRead($archivePath)
+    try {
+        $names = @('Legends Launcher.exe','LICENSE','QUICKSTART.txt')
+        Confirm-Legend ($zip.Entries.Count -eq 3 -and !(Compare-Object $names @($zip.Entries.FullName) -CaseSensitive)) 'exact package allowlist'
+        foreach ($entry in $zip.Entries) {
+            if ($entry.Length -lt 1 -or $entry.Length -gt 16MB) { throw 'Unexpected package member size.' }
+            $path = Join-Path $stage $entry.FullName
+            [IO.Compression.ZipFileExtensions]::ExtractToFile($entry,$path)
+            if (Test-PrivateContent ([IO.File]::ReadAllBytes($path))) { throw "Private data marker in $($entry.FullName)." }
+            if ($entry.Name -ne 'Legends Launcher.exe') {
+                $original = Join-Path $root $entry.Name
+                if ((Get-LegendDigest ([IO.File]::OpenRead($original))) -cne (Get-LegendDigest ([IO.File]::OpenRead($path)))) { throw "$($entry.Name) differs from source." }
+            }
+        }
+    } finally { $zip.Dispose() }
+    $exe = Join-Path $stage 'Legends Launcher.exe'
+    $pe = [IO.BinaryReader]::new([IO.File]::OpenRead($exe))
+    try {
+        if ($pe.ReadUInt16() -ne 0x5a4d) { throw 'Invalid DOS header.' }
+        $pe.BaseStream.Position = 0x3c
+        $pe.BaseStream.Position = $pe.ReadInt32()
+        Confirm-Legend ($pe.ReadUInt32() -eq 0x4550 -and $pe.ReadUInt16() -eq 0x8664) 'x64 launcher and privacy scan'
+    } finally { $pe.Dispose() }
+    $asm = [Reflection.Assembly]::LoadFile($exe)
+    $resources = @{
+        'choices.tsv'='choices.tsv'; 'larp-choices.tsv'='larp-choices.tsv'
+        'launcher.xaml'='Launcher.xaml'; 'cover.png'='harbor.png'; 'packages.tsv'='packages.tsv'
+    }
+    Confirm-Legend (!(Compare-Object @($resources.Keys) $asm.GetManifestResourceNames() -CaseSensitive)) 'only five intended embedded resources'
+    foreach ($key in $resources.Keys) {
+        $source = Join-Path $root ('Launcher/' + $resources[$key])
+        if ((Get-LegendDigest $asm.GetManifestResourceStream($key)) -cne (Get-LegendDigest ([IO.File]::OpenRead($source)))) { throw "Unexpected resource content for $key." }
+    }
+    $runtimes = @()
+    foreach ($line in [IO.File]::ReadAllLines((Join-Path $root 'Launcher/packages.tsv'))) {
+        if (!$line) { continue }
+        $parts = $line.Split([char]9)
+        if ($parts[3] -cnotmatch '^[A-F0-9]{64}$') { throw 'Invalid package SHA-256.' }
+        if ($parts[0] -eq 'runtime') { $runtimes += $parts[1] }
+        if ($parts[0] -ne 'member' -and $parts[2] -cnotmatch '^https://(github\.com|raw\.githubusercontent\.com|api\.nuget\.org)/') { throw 'Unexpected package URL.' }
+    }
+    Confirm-Legend (!(Compare-Object @('LARP','VODKA') $runtimes -CaseSensitive)) 'both pinned runtime manifests'
+
+    # Use only an isolated profile, synthetic marker files, and unshown WPF controls.
+    $fi = [Reflection.BindingFlags]'Public,NonPublic,Instance'
+    $configType = $asm.GetType('LauncherConfig',$true)
+    $profile = Join-Path $stage 'Profile'
+    [void][IO.Directory]::CreateDirectory($profile)
+    $config = $configType.GetConstructors($fi)[0].Invoke([object[]]@([string]$profile,$null,$true))
+    $app = New-Object Windows.Application
+    $screenType = $asm.GetType('LauncherScreen',$true)
+    $screen = $screenType.GetConstructors($fi)[0].Invoke([object[]]@($config.PSObject.BaseObject))
+    $window = $screenType.GetField('Window',$fi).GetValue($screen)
+    Confirm-Legend ($window.FindName('PlayLabel').Text -ceq 'Install VODKA') 'VODKA is the clean default'
+    foreach ($item in 'VODKA','LARP City','VODKA') {
+        $name = if ($item -eq 'VODKA') { 'VodkaButton' } else { 'LarpButton' }
+        if ($window.FindName('PlayLabel').Text -cne "Install $item") {
+            $button = $window.FindName($name)
+            $button.RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Button]::ClickEvent,$button))
+        }
+        Confirm-Legend (!$window.IsVisible -and $window.FindName('PlayLabel').Text -ceq "Install $item" -and $window.FindName('InstallButton').Visibility -eq 'Visible') "clean setup selector for $item"
+    }
+    foreach ($vodka in $true,$false) {
+        $bad = Join-Path $stage ("Invalid-" + $vodka)
+        $leaf = if ($vodka) { 'vodka.exe' } else { 'bin\larp.exe' }
+        $marker = Join-Path $bad $leaf
+        [void][IO.Directory]::CreateDirectory((Split-Path -Parent $marker))
+        [IO.File]::WriteAllText($marker,'Invalid test marker')
+        $candidate = $configType.GetConstructors($fi)[0].Invoke([object[]]@([string]$profile,[string]$bad,$vodka))
+        $rejected = $false
+        try { $null = $configType.GetMethod('RememberRuntime',$fi).Invoke($candidate,@()) }
+        catch { $rejected = $_.Exception.GetBaseException().Message.Contains('SHA-256') }
+        Confirm-Legend ($rejected -and !(Test-Path -LiteralPath (Join-Path $bad 'data'))) "reject wrong executable hash before setup for $leaf"
+    }
+    Write-Output 'Finished offline with no downloads or game processes.'
+}
+Test-LegendArchive

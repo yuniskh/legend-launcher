@@ -1,54 +1,51 @@
-# Legend Launcher
+# Legend Launcher 1.6
 
-Legend is a Windows x64 launcher by **@yuniskh**. Choose a local renderer, set your graphics profile, and launch from one window. Legend checks the active Direct3D adapter and displays the graphics modes available for your installation.
+**50.76 rendered FPS · 93.27 displayed FPS · 1440p DLSS Quality**
 
-![Coastal road at sunset from the Legend launcher](Legend/Assets/coastal-drive.jpg)
+That’s what I measured across 74 minutes and 41 seconds with VODKA on my RTX 5090. With 2× frame generation on, the screen showed a new frame about every 10.7 ms on average. The renderer produced a new game frame about every 19.7 ms.
 
-## Get started
+[**Download Legend for Windows x64**](https://github.com/yuniskh/legend-launcher/releases/download/v1.6.0/Legend-Launcher-win-x64.zip) · [SHA-256 checksum](https://github.com/yuniskh/legend-launcher/releases/download/v1.6.0/SHA256SUMS.txt) · [Full measurements](benchmarks/README.md)
 
-1. Download **Legend-Launcher-win-x64.zip** and **SHA256SUMS.txt** from the same release. [Latest Windows release](https://github.com/yuniskh/legend-launcher/releases/latest)
-2. In PowerShell, run `Get-FileHash .\Legend-Launcher-win-x64.zip -Algorithm SHA256` and compare the full result with the checksum. Extract the ZIP into a writable folder. On Windows configurations using RemoteSigned, a verified ZIP may need **Properties → Unblock** before extraction. Organization-managed devices follow their administrator's script policy.
-3. Open **Legend.exe**. Under **Installation**, choose **Import renderer** and select your own compatible 64-bit renderer. Use **Browse** to select the folder containing your game. Legend checks for title build **1.0.2.1**. The separate renderer and game installation are prerequisites.
-4. Choose a resolution, frame cap and antialiasing mode. **Save settings** remembers the selection. **Play** starts the renderer. For subsequent sessions, `Legend.exe --play` uses your saved preferences.
+## Try both runtimes
 
-## Graphics controls
+1. Extract the ZIP and open **Legends Launcher.exe** on Windows x64 with .NET Framework 4.8.
+2. Pick **VODKA** or **LARP City**. Choose **Install** to fetch that version directly from its publishers, or **Choose folder** to use an existing setup.
+3. Select your existing installation once, review **Settings**, then click **Check files** and **Play**.
 
-| Setting | Available choices |
-| --- | --- |
-| Output | 1920 × 1080, 2560 × 1440, or 3840 × 2160 |
-| Frame cap | 30 or 60 FPS with frame generation off |
-| Antialiasing | Native, NVIDIA DLAA, or supported DLSS reconstruction modes |
-| Frame generation | Off, AMD FSR 2×, or NVIDIA multipliers reported by the GPU and supported by the renderer |
-| Window | Automatic, windowed, or borderless |
+Close the running session before switching. Each runtime keeps its own saves, settings and pipeline cache. Choose your existing runtime folder to keep using your progress. VODKA is the default when the launcher opens.
 
-The compatible renderer requires a hardware Direct3D 12 adapter with Shader Model 6.6 and mesh shaders. A disabled option explains which capability is missing. Frame generation requests uncapped presentation and keeps game timing at 60 Hz. These profiles use raster lighting. Frame time and visual results depend on the renderer, driver, hardware and scene.
+## What I measured
 
-Legend recognizes the R7 through R16 renderer builds by fingerprint and has a compatibility profile for supported imports. An R16 user gets the R16 settings when they import that build. The release contains Legend's launcher and GPU probe. Supply your renderer, game and optional vendor runtimes locally.
+I tested at **2560 × 1440** with DLSS Quality reconstructing from **1712 × 960**, hardware ray tracing, Reflex, a 60 FPS render cap and 2× DLSS frame generation. The test PC had a GeForce RTX 5090, Ryzen 9 9950X3D and 32 GB of RAM.
 
-For supported optional graphics libraries, run one of the following commands from the folder containing `Legend.exe`, then select **Refresh**. The installer checks pinned file hashes and the DLL publisher. See the vendor releases for their terms. [NVIDIA Streamline](https://github.com/NVIDIA-RTX/Streamline/releases/tag/v2.14.16) · [AMD FidelityFX](https://github.com/GPUOpen-LibrariesAndSDKs/FidelityFX-SDK/releases/tag/v2.4.0)
+| Runtime | Timed runs | Rendered FPS | Mean time per rendered frame | Displayed FPS incl. generated frames | Median display latency |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| VODKA 0.7.0 | 3 | 50.36–51.54 | 19.40–19.86 ms | 87.35–97.16 | 27.84–29.20 ms |
+| LARP City 1.3.1 | 2 | 42.81–46.28 | 21.61–23.36 ms | Unmeasured | Unmeasured |
+
+Each range spans the results of individual runs. These were mixed sessions with different scenes, menu time and transitions. They show what this PC delivered under those conditions. A matched route would be needed to rank the runtimes. The captures predate the shader memory adjustment and the public 1.6 build.
+
+**What does the delay mean?** PresentMon measures time from frame start until display. Controller input and monitor pixel response are outside this measurement. A higher displayed FPS can make motion look smoother without a corresponding increase in game updates.
+
+[See every timed run, frame pacing and measurement method](benchmarks/README.md) · [Download aggregate data](benchmarks/results.jsonl)
+
+## Setup notes
+
+- The installer checks SHA-256 against [pinned packages](Launcher/packages.tsv) before installing. [VODKA 0.7.0](https://github.com/skuza-oss/vodka/releases/tag/v0.7.0) downloads about 501 MiB with graphics dependencies. [LARP City 1.3.1](https://github.com/larpcity/larp/releases/tag/v1.3.1) uses the NVIDIA Windows package, about 128 MiB.
+- Use a standard Windows account. The launcher is unsigned. Its NVIDIA shader memory indicator is read-only. It has no built-in recorder or background uploader.
+- Automatic setup uses `%LOCALAPPDATA%\Legends Portable`. Existing folders are preserved. Each upstream project and graphics library retains its own license.
+
+## Contribute a result
+
+[Open an issue](https://github.com/yuniskh/legend-launcher/issues/new) with your GPU, driver, CPU, RAM, runtime version, resolution, upscaler and generation setting. Describe the route and test length. Separate rendered FPS from displayed FPS and include a frame-time percentile if you can. Please keep raw logs, personal paths and saves private.
+
+[Pull requests](https://github.com/yuniskh/legend-launcher/pulls) are welcome. Build the [current source](Launcher/) on Windows x64 in PowerShell 7.2 or later with .NET Framework 4.8 and Windows PowerShell 5.1 installed.
 
 ```powershell
-.\Legend\Install-LegendGraphics.ps1 -Root . -Provider NVIDIA
-.\Legend\Install-LegendGraphics.ps1 -Root . -Provider AMD
+.\tools\Build-Dual.ps1
+.\tools\Test-Dual.ps1
 ```
 
-## Updates and local data
+The offline test checks the packaged application without starting either runtime. The [setup integration test](Launcher/Test-Setup.ps1) downloads both runtimes into a temporary test directory if run without a cache. The earlier [1.0 release](https://github.com/yuniskh/legend-launcher/releases/tag/v1.0.0) remains available.
 
-Select **Installation → Check for updates**. Legend contacts the public GitHub Releases API when you click. **View release** opens the download page when a newer stable version is available. To update, close Legend and the renderer, verify the new ZIP, and extract it over the same launcher folder.
-
-Legend stores preferences in `%LOCALAPPDATA%\Legend\settings.json`. Runtime imports, data, caches and logs live under `Runtimes`, `Data`, `Cache` and `Logs` in your installation. Release ZIPs contain only the files listed in the package manifest. [Package manifest](https://github.com/yuniskh/legend-launcher/blob/main/tools/package-files.txt)
-
-## Build and contribute
-
-On Windows x64, install Git, PowerShell 7.2 or later, Visual Studio 2022 C++ x64 build tools and the Windows SDK. The application also uses the .NET Framework 4.x compiler and Windows PowerShell 5.1. From the repository root, run the following in PowerShell 7.
-
-```powershell
-.\tools\Build.ps1
-.\tools\Test-Package.ps1
-```
-
-The build compiles both executables and writes the ZIP and checksum to `dist`. It retrieves 16 headers pinned to upstream Git blobs. The package test opens the launcher in smoke-test mode, checks both executables, tests release version handling, and verifies the contents of the archive. To publish an update, change `Legend/VERSION` and push a matching `vMAJOR.MINOR.PATCH` tag. The release workflow rebuilds and tests the tagged source before publishing the download. To publish an existing tag that has no release yet, open **Actions → Publish Legend → Run workflow** and enter the tag.
-
-To report a problem, include your Legend version, GPU, driver, selected renderer profile and steps to reproduce. Review any screenshots or log excerpts for personal information before posting. Code changes are welcome through pull requests. [Report an issue](https://github.com/yuniskh/legend-launcher/issues) · [Open a pull request](https://github.com/yuniskh/legend-launcher/pulls)
-
-Legend is available under the MIT license. Vendor header notices accompany the GPU probe. [License](LICENSE) · [Header notices](notices/SDK-headers.txt)
+Legend Launcher by [@yuniskh](https://github.com/yuniskh) · [MIT license](LICENSE)

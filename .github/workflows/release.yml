@@ -39,13 +39,13 @@ jobs:
         run: |
           $version = (Get-Content -Raw -LiteralPath 'Legend/VERSION').Trim()
           if ($env:RELEASE_TAG -cne "v$version") { throw 'Tag and Legend version must match.' }
-      - name: Build both executables
-        run: ./tools/Build.ps1
+      - name: Build the dual-runtime launcher
+        run: ./tools/Build-Dual.ps1
       - name: Test the actual download
-        run: ./tools/Test-Package.ps1
+        run: ./tools/Test-Dual.ps1
       - name: Publish Windows x64 ZIP and checksum
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ steps.version.outputs.tag }}
         run: |
-          gh release create "$env:RELEASE_TAG" dist/Legend-Launcher-win-x64.zip dist/SHA256SUMS.txt --repo "$env:GITHUB_REPOSITORY" --verify-tag --latest --title "Legend Launcher $env:RELEASE_TAG" --notes "Download the Windows x64 ZIP and its SHA-256 checksum. The setup guide is included. Bring your own compatible renderer and game installation."
+          gh release create "$env:RELEASE_TAG" dist/Legend-Launcher-win-x64.zip dist/SHA256SUMS.txt --repo "$env:GITHUB_REPOSITORY" --verify-tag --latest --title "Legend Launcher $env:RELEASE_TAG" --notes "Switch between VODKA 0.7.0 and LARP City 1.3.1 (NVIDIA). The launcher verifies downloads and keeps settings separate. RTX 5090 with 1440p DLSS Quality and 2x frame generation across three prior VODKA sessions averaged 50.76 rendered FPS and 93.27 displayed FPS. [Results and test conditions](https://github.com/yuniskh/legend-launcher/blob/v1.6.0/benchmarks/README.md)"

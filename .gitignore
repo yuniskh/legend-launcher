@@ -17,3 +17,5 @@
 *.rar
 *.key
 *.pem
+/Launcher/Share/
+/Launcher/private-test-*/

@@ -1,0 +1,137 @@
+using System;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.RegularExpressions;
+
+internal sealed partial class LauncherConfig {
+    internal readonly bool Vodka;
+    internal string ShortName {get{return Vodka?"VODKA":"LARP City";}}
+    internal string RuntimeName {get{return Vodka?"VODKA 0.7.0":"LARP City 1.3.1";}}
+    internal string RuntimeExe {get{return Path.Combine(Root,Executable(Vodka));}}
+    internal bool RuntimePresent {get{return File.Exists(RuntimeExe);}}
+    static string Executable(bool vodka){return vodka?"vodka.exe":@"bin\larp.exe";}
+    static string Index(string home,bool vodka){return Path.Combine(home,vodka?"runtime.txt":"larp-runtime.txt");}
+    string Bin {get{return Path.GetDirectoryName(RuntimeExe);}}
+    string GameFolderFile {get{return Path.Combine(Home,"game-dir.txt");}}
+    static string LocalPath(string path){
+        if(String.IsNullOrWhiteSpace(path)||!Regex.IsMatch(path,@"^[a-zA-Z]:[\\/]")||path.Skip(2).Any(c=>c==':'||c=='"'||Char.IsControl(c)))
+            throw new InvalidDataException("Choose a local folder.");
+        string result=Path.GetFullPath(path);
+        if(new DriveInfo(Path.GetPathRoot(result)).DriveType==DriveType.Network)
+            throw new InvalidDataException("Select a local drive.");
+        return result;
+    }
+    static string ReadLocation(string index){
+        if(!File.Exists(index))return "";
+        try{return LocalPath(File.ReadAllText(index).Trim());}
+        catch(IOException){return "";}catch(ArgumentException){return "";}catch(InvalidDataException){return "";}
+    }
+    internal static string LocateRuntime(string home,string choice,bool vodka){
+        string exe=Executable(vodka);
+        if(choice!=null){
+            string selected=LocalPath(choice);
+            if(!vodka && File.Exists(Path.Combine(selected,"larp.exe")) &&
+                string.Equals(Path.GetFileName(selected.TrimEnd('\\','/')),"bin",StringComparison.OrdinalIgnoreCase))
+                selected=Directory.GetParent(selected.TrimEnd('\\','/')).FullName;
+            if(!vodka && !File.Exists(Path.Combine(selected,exe)) && File.Exists(Path.Combine(selected,"Larp",exe)))selected=Path.Combine(selected,"Larp");
+            return selected;
+        }
+        string root=ReadLocation(Index(home,vodka));
+        if(root.Length>0 && File.Exists(Path.Combine(root,exe)))return root;
+        var adjacent=Path.GetDirectoryName(typeof(LegendsLauncher).Assembly.Location);
+        string leaf=vodka?"VODKA-0.7.0":"Runtime";
+        string local=Path.GetDirectoryName(Path.GetFullPath(home));
+        string known=Path.Combine(local,vodka?@"Legends Tests\VODKA-0.7.0":@"Legends Launcher\Runtime");
+        foreach(var p in new[]{Path.Combine(home,leaf),Path.Combine(adjacent,leaf),Path.Combine(adjacent,vodka?"Vodka":"Larp"),adjacent,known}){
+            if(File.Exists(Path.Combine(p,exe)))return LocalPath(p);
+        }
+        return Path.Combine(home,leaf);
+    }
+    internal void RememberRuntime(){
+        using(LegendsLauncher.LockInstallation(Home)){
+            if(GameBusy())throw new InvalidOperationException("Close the game before changing folders.");
+            VerifyBase();
+            EnsureFolders();
+            WriteFile(Index(Home,Vodka),Encoding.UTF8.GetBytes(Root));
+        }
+    }
+    void EnsureFolders(){
+        Directory.CreateDirectory(Path.Combine(Root,"cache"));
+        string path=PathFor("graphics");
+        Directory.CreateDirectory(Path.GetDirectoryName(path));
+        if(!File.Exists(path)){
+            using(var f=new FileStream(path,FileMode.CreateNew,FileAccess.Write,FileShare.None))
+            using(var writer=new StreamWriter(f,new UTF8Encoding(false)))writer.WriteLine("[picture]");
+        }
+    }
+    void RequireFile(string rel,string expected=null){
+        string path=Path.Combine(Root,rel);
+        if(!File.Exists(path))throw new FileNotFoundException(RuntimeName+" is missing "+rel+". Choose the extracted runtime folder.");
+        if(expected==null)return;
+        using(var src=File.OpenRead(path))using(var sha=SHA256.Create())
+            if(BitConverter.ToString(sha.ComputeHash(src)).Replace("-","")!=expected)
+                throw new InvalidDataException("The "+RuntimeName+" executable failed the SHA-256 check.");
+    }
+    internal void VerifyBase(){
+        RequireFile(Executable(Vodka),Vodka?"F2B06D8BCC588EC130666E1B19244B726EBD2D172A4820AAA7F4288450E1C41D":
+            "8E0461E4868939D031B71E47AA9490D1A5B1C22535F41941280DB9664EA2DA96");
+        if(File.Exists(Path.Combine(Root,Executable(!Vodka))))throw new InvalidDataException("Keep the two runtimes in separate folders for independent settings and saves.");
+        RequireFile(Vodka?@"D3D12\D3D12Core.dll":@"bin\D3D12\D3D12Core.dll");
+        if(Vodka)RequireFile("SDL3.dll");
+        if(!Directory.Exists(Path.Combine(Bin,"shader-replace")))throw new DirectoryNotFoundException("Missing shader-replace folder. Choose the complete runtime.");
+    }
+    internal void ValidateRuntime(){
+        VerifyBase();
+        var cfg=ReadValues();
+        if(Setting.Same(cfg["upscaler"],"dlss"))RequireFile(Vodka?@"dlss\nvngx_dlss.dll":@"bin\dlss\nvngx_dlss.dll");
+        if(Setting.Same(cfg["frame_generator"],"dlss") && !Setting.Same(cfg["frame_generation"],"off") && !Setting.Same(cfg["frame_generation"],"default")){
+            if(Vodka)foreach(string lib in new[]{"sl.interposer","sl.common","sl.dlss_g","sl.reflex","sl.pcl","nvngx_dlssg"})RequireFile(@"streamline\"+lib+".dll");
+            else RequireFile(@"bin\dlss\nvngx_dlssg.dll");
+        }
+        LaunchCommand();
+    }
+    internal ProcessStartInfo LaunchCommand(){
+        var cfg=ReadValues();
+        string mode=ByKey["console_mode"].Normalize(cfg["console_mode"]);
+        string folder=LocalPath(GameFolder());
+        string title=Path.Combine(folder,"game_scarlett_master.exe");
+        if(!File.Exists(title))throw new FileNotFoundException("Choose your installed game folder.");
+        string args="run \""+title+"\" --execute";
+        if(Vodka || mode=="s")args+=" --console series-"+mode;
+        if(!Vodka){
+            var budget=new Setting{Key="stream_budget",Section="",Fallback="default"};
+            string mb=ReadIni("options").Get(budget);
+            if(!Setting.Same(mb,"default")){
+                if(!Regex.IsMatch(mb,@"^[1-9][0-9]{0,6}$"))throw new InvalidDataException("Check stream_budget in options.ini.");
+                args+=" --stream-budget "+mb;
+            }
+        }
+        var p=new ProcessStartInfo(RuntimeExe,args+" -- -skipToIIS"){
+            WorkingDirectory=Root,UseShellExecute=false,CreateNoWindow=true
+        };
+        var env=p.EnvironmentVariables;
+        foreach(string k in env.Keys.Cast<string>().Where(k=>k.StartsWith("LARP_",StringComparison.OrdinalIgnoreCase)).ToArray())env.Remove(k);
+        env["LARP_DATA_DIR"]=Path.Combine(Root,"data");
+        env["LARP_CACHE_DIR"]=Path.Combine(Root,"cache");
+        env["LARP_SHADER_REPLACE"]=Path.Combine(Bin,"shader-replace");
+        env["LARP_DLSS_PATH"]=Path.Combine(Bin,"dlss");
+        env["LARP_FSR_PATH"]=Path.Combine(Bin,"fsr");
+        if(Vodka)env["LARP_STREAMLINE_DIR"]=Path.Combine(Root,"streamline");
+        else env["LARP_FRAME_RATE"]=ByKey["frame_rate"].Normalize(cfg["frame_rate"]);
+        env["LARP_GAME_DIR"]=folder;
+        env["LARP_NO_MODS"]="1";
+        env["LARP_DS_TRIGGERS"]="1";
+        env["LARP_PROMPTS"]="auto";
+        env["LARP_PIPELINE_BANNER"]="startup";
+        env["LARP_MNK_BINDINGS"]=Path.Combine(Root,@"data\bindings.ini");
+        env["LARP_DS_HAPTICS"]="1";
+        env["LARP_DS_TRIGGER_STRENGTH"]="strong";
+        env["LARP_DS_LIGHTBAR"]="dynamic";
+        env["LARP_SESSION_WATCH"]="0";
+        // VODKA reads its frame cap from settings.ini. LARP uses options.ini instead.
+        return p;
+    }
+}
