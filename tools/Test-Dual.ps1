@@ -134,6 +134,18 @@ function Test-LegendArchive {
         catch { $rejected = $_.Exception.GetBaseException().Message.Contains('SHA-256') }
         Confirm-Legend ($rejected -and !(Test-Path -LiteralPath (Join-Path $bad 'data'))) "reject wrong executable hash before setup for $leaf"
     }
+    $old = Join-Path $profile 'VODKA-0.7.0'
+    $oldData = Join-Path $old 'data\7952987A'
+    [void][IO.Directory]::CreateDirectory($oldData)
+    [IO.File]::WriteAllText((Join-Path $old 'vodka.exe'),'Invalid prior executable')
+    [IO.File]::WriteAllText((Join-Path $profile 'runtime.txt'),$old)
+    $upgraded = $configType.GetConstructors($fi)[0].Invoke([object[]]@([string]$profile,$null,$true))
+    Confirm-Legend ($configType.GetField('Root',$fi).GetValue($upgraded) -eq (Join-Path $profile 'VODKA-0.7.1')) 'isolate the previous runtime selector'
+    $import = $asm.GetType('RuntimeSetup').GetMethod('ImportProfile',[Reflection.BindingFlags]'Static,NonPublic')
+    $rejected = $false
+    try { $null = $import.Invoke($null,@([string]$old,[string]$stage,[Threading.CancellationToken]::None)) }
+    catch { $rejected = $_.Exception.GetBaseException().Message.Contains('SHA-256') }
+    Confirm-Legend ($rejected -and !(Test-Path -LiteralPath (Join-Path $stage 'data'))) 'reject an unverified upgrade source before copying'
     Write-Output 'Finished offline with no downloads or game processes.'
 }
 Test-LegendArchive

@@ -1,10 +1,16 @@
-# Legend Launcher 1.6.1
+# Legend Launcher 1.6.2
 
-[**Download Legend 1.6.1 for Windows x64**](https://github.com/yuniskh/legend-launcher/releases/download/v1.6.1/Legend-Launcher-win-x64.zip) · [SHA-256 checksum](https://github.com/yuniskh/legend-launcher/releases/download/v1.6.1/SHA256SUMS.txt) · [Source ZIP](https://github.com/yuniskh/legend-launcher/archive/refs/tags/v1.6.1.zip)
+[**Download Legend 1.6.2 for Windows x64**](https://github.com/yuniskh/legend-launcher/releases/download/v1.6.2/Legend-Launcher-win-x64.zip) · [SHA-256 checksum](https://github.com/yuniskh/legend-launcher/releases/download/v1.6.2/SHA256SUMS.txt) · [Source ZIP](https://github.com/yuniskh/legend-launcher/archive/refs/tags/v1.6.2.zip)
 
-Download **Legend-Launcher-win-x64.zip** and extract it into a new folder. If VODKA needs Microsoft Visual C++, Legend now offers to install it for you. You never need to paste a command from a comment.
+## What's new
 
-## RTX 5090 results at 1440p with DLSS Quality
+Legend now installs [VODKA 0.7.1](https://github.com/skuza-oss/vodka/releases/tag/v0.7.1), with updated shader preparation and fixes for flickering particles, texture streaming and water reflections. LARP City stays at 1.3.1.
+
+**Upgrading from 1.6.1?** Close the game, keep your old launcher and extract this ZIP into a new folder. Choose **VODKA → Install**. If Legend finds your previous 0.7.0 installation, select **Yes** to copy saves, settings and bindings locally. Legend verifies the old executable before copying. **No** creates a clean profile. The two installations keep separate progress and caches. Allow time for shaders to rebuild on the first launch.
+
+## Previous RTX 5090 results at 1440p with DLSS Quality
+
+These measurements predate VODKA 0.7.1. Updated performance results are pending.
 
 | Runtime | Real rendered FPS | Displayed FPS including 2× frame generation |
 | --- | ---: | ---: |
@@ -16,7 +22,7 @@ Across 74 minutes and 41 seconds with VODKA, the renderer produced a new game fr
 ## Try both runtimes
 
 1. Extract the ZIP and open **Legends Launcher.exe** on Windows x64 with .NET Framework 4.8.
-2. Pick **VODKA** or **LARP City**. Choose **Install** to fetch that version directly from its publishers, or **Choose folder** to use an existing setup.
+2. Pick **VODKA** or **LARP City**. Choose **Install** to fetch that version directly from its publishers, or **Choose folder** to use an existing 0.7.1 or LARP City 1.3.1 setup.
 3. Select your existing game folder, review **Settings** and click **Check files**. Select **Play** when ready.
 
 Close the running session before switching. Each runtime keeps its own saves, settings and pipeline cache. Choose your existing runtime folder to keep using your progress. VODKA is the default when the launcher opens.
@@ -44,7 +50,7 @@ Each range spans the results of individual runs. These were mixed sessions with 
 
 ## Setup notes
 
-- The installer checks SHA-256 against [pinned packages](Launcher/packages.tsv) before installing. [VODKA 0.7.0](https://github.com/skuza-oss/vodka/releases/tag/v0.7.0) downloads about 501 MiB with graphics dependencies. [LARP City 1.3.1](https://github.com/larpcity/larp/releases/tag/v1.3.1) uses the NVIDIA Windows package, about 128 MiB.
+- The installer checks SHA-256 against [pinned packages](Launcher/packages.tsv) before installing. [VODKA 0.7.1](https://github.com/skuza-oss/vodka/releases/tag/v0.7.1) downloads about 501 MiB with graphics dependencies. [LARP City 1.3.1](https://github.com/larpcity/larp/releases/tag/v1.3.1) uses the NVIDIA Windows package, about 128 MiB.
 - Use a standard Windows account. The launcher is unsigned. Its NVIDIA shader memory indicator is read-only. It has no built-in recorder or background uploader.
 - Automatic setup uses `%LOCALAPPDATA%\Legends Portable`. Existing folders are preserved. Each upstream project and graphics library retains its own license.
 
@@ -61,6 +67,6 @@ Each range spans the results of individual runs. These were mixed sessions with 
 
 The offline test checks the packaged application without starting either runtime. The [setup integration test](Launcher/Test-Setup.ps1) downloads both runtimes into a temporary test directory if run without a cache.
 
-The checksum on the [1.6.1 release](https://github.com/yuniskh/legend-launcher/releases/tag/v1.6.1) covers **Legend-Launcher-win-x64.zip**. GitHub generates the source ZIP and tar.gz from the same `v1.6.1` tag.
+The checksum on the [1.6.2 release](https://github.com/yuniskh/legend-launcher/releases/tag/v1.6.2) covers **Legend-Launcher-win-x64.zip**. GitHub generates the source ZIP and tar.gz from the same `v1.6.2` tag.
 
 Legend Launcher by [@yuniskh](https://github.com/yuniskh) · [MIT license](LICENSE)

@@ -9,7 +9,7 @@ using System.Threading.Tasks;
 using System.Windows;
 using Microsoft.Win32;
 
-// Only VODKA 0.7.0 needs the separate x64 runtime. LARP ships its own DLLs.
+// Only VODKA 0.7.1 needs the separate x64 runtime. LARP ships its own DLLs.
 internal static class VisualCpp {
     internal enum Need { Ready, Install, Repair, LocalConflict, NewerBroken }
     static readonly string[] Libraries = { "msvcp140.dll", "vcruntime140.dll", "vcruntime140_1.dll" };

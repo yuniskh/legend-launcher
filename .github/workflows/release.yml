@@ -48,4 +48,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ steps.version.outputs.tag }}
         run: |
-          gh release create "$env:RELEASE_TAG" dist/Legend-Launcher-win-x64.zip dist/SHA256SUMS.txt --repo "$env:GITHUB_REPOSITORY" --verify-tag --latest --title "Legend Launcher $env:RELEASE_TAG" --notes "Extract Legend-Launcher-win-x64.zip and open Legends Launcher.exe. [Setup guide](https://github.com/$env:GITHUB_REPOSITORY/blob/$env:RELEASE_TAG/QUICKSTART.txt) · [RTX 5090 results and test conditions](https://github.com/$env:GITHUB_REPOSITORY/blob/$env:RELEASE_TAG/benchmarks/README.md)"
+          $notes = 'Legend/RELEASE_NOTES.md'
+          $summary = if (Test-Path -LiteralPath $notes) { (Get-Content -Raw -LiteralPath $notes).Trim() + "`n`n" } else { '' }
+          gh release create "$env:RELEASE_TAG" dist/Legend-Launcher-win-x64.zip dist/SHA256SUMS.txt --repo "$env:GITHUB_REPOSITORY" --verify-tag --latest --title "Legend Launcher $env:RELEASE_TAG" --notes "$($summary)Extract Legend-Launcher-win-x64.zip and open Legends Launcher.exe. [Setup guide](https://github.com/$env:GITHUB_REPOSITORY/blob/$env:RELEASE_TAG/QUICKSTART.txt) · [RTX 5090 results and test conditions](https://github.com/$env:GITHUB_REPOSITORY/blob/$env:RELEASE_TAG/benchmarks/README.md)"

@@ -1,4 +1,4 @@
-﻿param([string]$Cache)
+﻿param([string]$Cache,[string]$PreviousExe)
 $ErrorActionPreference='Stop'
 $base=Join-Path ([IO.Path]::GetTempPath()) ('Legend-'+[guid]::NewGuid().ToString('N').Substring(0,16))
 $homePath=Join-Path $base 'Profile'
@@ -39,11 +39,37 @@ Confirm-Legends ($window.FindName('PlayLabel').Text -eq 'Install LARP City') 'em
 Click-LegendsButton VodkaButton
 $install=$asm.GetType('RuntimeSetup').GetMethod('Install',[Reflection.BindingFlags]'Static,NonPublic')
 $sourceCache=if($Cache){(Resolve-Path -LiteralPath $Cache).ProviderPath}else{$null}
-$testVodka=$install.Invoke($null,[object[]]@($homePath.PSObject.BaseObject,$true,$null,[Threading.CancellationToken]::None,$sourceCache))
-$testLarp=$install.Invoke($null,[object[]]@($homePath.PSObject.BaseObject,$false,$null,[Threading.CancellationToken]::None,$sourceCache))
+$previous=$null
+if($PreviousExe){
+ # Use only a verified binary and synthetic data. Never read a player's profile.
+ $legacy=Join-Path $homePath 'VODKA-0.7.0'
+ $legacyData=Join-Path $legacy 'data'
+ $story=Join-Path $legacyData '7952987A\saves\sample\slot'
+ [void][IO.Directory]::CreateDirectory((Split-Path -Parent $story))
+ [IO.File]::Copy((Resolve-Path -LiteralPath $PreviousExe).ProviderPath,(Join-Path $legacy 'vodka.exe'))
+ [IO.File]::WriteAllText((Join-Path $homePath 'runtime.txt'),$legacy)
+ [IO.File]::WriteAllText((Join-Path $legacyData '7952987A\settings.ini'),"[picture]`r`nresolution = 1920x1080`r`n")
+ [IO.File]::WriteAllText((Join-Path $legacyData 'bindings.ini'),'fixture')
+ [IO.File]::WriteAllText($story,'synthetic progress')
+ [IO.File]::WriteAllText(($story+'.dll'),'not a library')
+ $previous=$ct.GetMethod('PreviousVodka',[Reflection.BindingFlags]'Static,NonPublic').Invoke($null,@($homePath.PSObject.BaseObject))
+ Confirm-Legends ($previous -eq $legacy -and !(Invoke-LegendsMethod (New-LegendsConfig $true) get_RuntimePresent)) 'detect previous install without selecting it'
+}
+$testVodka=$install.Invoke($null,[object[]]@($homePath.PSObject.BaseObject,$true,$null,[Threading.CancellationToken]::None,$sourceCache,$previous))
+$testLarp=$install.Invoke($null,[object[]]@($homePath.PSObject.BaseObject,$false,$null,[Threading.CancellationToken]::None,$sourceCache,$null))
+Confirm-Legends ((Split-Path -Leaf $testVodka) -eq 'VODKA-0.7.1') 'new VODKA version directory'
+if($previous){
+ $newStory=Join-Path $testVodka 'data\7952987A\saves\sample\slot'
+ Confirm-Legends ([IO.File]::ReadAllText($newStory) -eq 'synthetic progress' -and !(Test-Path -LiteralPath ($newStory+'.dll'))) 'import save and exclude other binaries'
+ Confirm-Legends ([IO.File]::ReadAllText((Join-Path $testVodka 'data\bindings.ini')) -eq 'fixture') 'preserve bindings'
+ Confirm-Legends ([IO.File]::ReadAllText((Join-Path $testVodka 'data\7952987A\settings.ini')) -match '1920x1080') 'preserve picture settings'
+ [IO.File]::WriteAllText($newStory,'new progress')
+ Invoke-LegendsMethod (New-LegendsConfig $true $testVodka) RememberRuntime
+ Confirm-Legends ([IO.File]::ReadAllText($story) -eq 'synthetic progress' -and [IO.File]::ReadAllText((Join-Path $homePath 'runtime.txt')) -eq $legacy) 'independent progress and rollback selector'
+}
 $lb=Join-Path $testLarp 'bin'
 $refused=$false
-try{$null=$install.Invoke($null,[object[]]@($homePath.PSObject.BaseObject,$false,$null,[Threading.CancellationToken]::None,$sourceCache))}catch{$refused=$_.Exception.GetBaseException().Message.Contains('preserved')}
+try{$null=$install.Invoke($null,[object[]]@($homePath.PSObject.BaseObject,$false,$null,[Threading.CancellationToken]::None,$sourceCache,$null))}catch{$refused=$_.Exception.GetBaseException().Message.Contains('preserved')}
 Confirm-Legends $refused 'existing install protected'
 Confirm-Legends (!(Get-ChildItem -LiteralPath $homePath -File -Recurse|Where-Object Extension -in '.cmd','.bat','.ps1')) 'no installer scripts staged'
 Invoke-LegendsMethod $new SetGameFolder @([string]$testGame)
