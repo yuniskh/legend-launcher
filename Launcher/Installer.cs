@@ -14,12 +14,13 @@ using System.Windows.Controls;
 // Microsoft Visual C++ prerequisite uses a separate, signed installer.
 internal static class RuntimeSetup {
     const long MaxSize=768L*1024*1024;
-    internal static void Verify(string path,string sha256){
+    static string Digest(string path){
         using(var input=File.OpenRead(path))
-        using(var sha=SHA256.Create()){
-            if(BitConverter.ToString(sha.ComputeHash(input)).Replace("-","")!=sha256)
-                throw new InvalidDataException("SHA-256 mismatch. Installation stopped.");
-        }
+        using(var sha=SHA256.Create())
+            return BitConverter.ToString(sha.ComputeHash(input)).Replace("-","");
+    }
+    internal static void Verify(string path,string sha256){
+        if(Digest(path)!=sha256)throw new InvalidDataException("SHA-256 mismatch. Installation stopped.");
     }
     internal static string Child(string root,string name){
         if(String.IsNullOrEmpty(name) || Path.IsPathRooted(name) || name.IndexOfAny(new[]{':','\\'})>=0 ||
@@ -43,7 +44,7 @@ internal static class RuntimeSetup {
                !trustedHost)
                 throw new InvalidDataException("Unexpected download location.");
             var request=(HttpWebRequest)WebRequest.Create(uri);
-            request.UserAgent="Legend-Launcher/1.6.2";request.Timeout=60000;request.ReadWriteTimeout=90000;
+            request.UserAgent="Legend-Launcher/1.6.3";request.Timeout=60000;request.ReadWriteTimeout=90000;
             request.AllowAutoRedirect=false;
             using(token.Register(request.Abort))
             using(var response=(HttpWebResponse)request.GetResponse()){
@@ -114,7 +115,12 @@ internal static class RuntimeSetup {
     }
     static void ImportProfile(string previous,string root,CancellationToken token){
         PlainPath(previous);
-        Verify(Path.Combine(previous,"vodka.exe"),"F2B06D8BCC588EC130666E1B19244B726EBD2D172A4820AAA7F4288450E1C41D");
+        string exe=Path.Combine(previous,"vodka.exe");
+        PlainPath(exe);
+        string prior=Digest(exe);
+        if(prior!="BEEED5C182CEB16B501BD7661A7FD0D35A83AB5BC13F46F888CE18E9DFB32D6F" &&
+           prior!="F2B06D8BCC588EC130666E1B19244B726EBD2D172A4820AAA7F4288450E1C41D")
+            throw new InvalidDataException("Previous VODKA executable failed the SHA-256 check. No profile was imported.");
         var data=Path.Combine(previous,"data");
         PlainPath(data);
         PlainPath(Path.Combine(data,"7952987A"));
@@ -127,7 +133,7 @@ internal static class RuntimeSetup {
     // The test harness can supply a local cache by digest. Every input, even
     // a cached one, must match the embedded pin before it is opened.
     internal static string Install(string home,bool vodka,Action<string> status,CancellationToken token,string cache=null,string previous=null){
-        string dest=Path.Combine(home,vodka?"VODKA-0.7.1":"Runtime");
+        string dest=Path.Combine(home,vodka?"VODKA-0.7.3":"Runtime");
         if(Directory.Exists(dest)||File.Exists(dest))throw new IOException("Existing folder preserved. Choose the runtime folder or move your old installation first.");
         string stage=Path.Combine(home,"setup-"+Guid.NewGuid().ToString("N").Substring(0,16));
         if(Directory.Exists(stage))throw new IOException("Setup folder already exists.");
@@ -206,7 +212,7 @@ internal sealed partial class LauncherScreen {
         if(isBusy||verifying||config.RuntimePresent)return;
         if(edits.Count!=0){Notice("Apply or discard your edits first.",true);return;}
         bool vodka=config.Vodka;
-        string blurb=vodka?"VODKA 0.7.1 and its Microsoft, SDL, NVIDIA and AMD graphics components":"LARP City 1.3.1, NVIDIA Windows package";
+        string blurb=vodka?"VODKA 0.7.3 and its Microsoft, SDL, NVIDIA and AMD graphics components":"LARP City 1.3.1, NVIDIA Windows package";
         string note="Download "+blurb+" from upstream publishers?\n\nLegend verifies SHA-256 hashes and installs in your local app data. Each runtime keeps separate saves. You can also choose an existing folder.\n\nOnly install software you trust.";
         if(MessageBox.Show(Window,note,"Install "+config.ShortName,MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
         string home=config.Home;
@@ -215,7 +221,7 @@ internal sealed partial class LauncherScreen {
             var answer=MessageBox.Show(Window,
                 "Copy saves, settings and bindings from your previous VODKA installation?\n\n"+previous+
                 "\n\nYes copies your profile into the new folder. No starts with a clean profile. The old folder stays intact.",
-                "Upgrade to VODKA 0.7.1",MessageBoxButton.YesNoCancel,MessageBoxImage.Question,MessageBoxResult.Cancel);
+                "Upgrade to VODKA 0.7.3",MessageBoxButton.YesNoCancel,MessageBoxImage.Question,MessageBoxResult.Cancel);
             if(answer==MessageBoxResult.Cancel)return;
             if(answer!=MessageBoxResult.Yes)previous=null;
         }

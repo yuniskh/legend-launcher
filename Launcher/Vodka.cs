@@ -9,11 +9,11 @@ using System.Text.RegularExpressions;
 internal sealed partial class LauncherConfig {
     internal readonly bool Vodka;
     internal string ShortName {get{return Vodka?"VODKA":"LARP City";}}
-    internal string RuntimeName {get{return Vodka?"VODKA 0.7.1":"LARP City 1.3.1";}}
+    internal string RuntimeName {get{return Vodka?"VODKA 0.7.3":"LARP City 1.3.1";}}
     internal string RuntimeExe {get{return Path.Combine(Root,Executable(Vodka));}}
     internal bool RuntimePresent {get{return File.Exists(RuntimeExe);}}
     static string Executable(bool vodka){return vodka?"vodka.exe":@"bin\larp.exe";}
-    static string Index(string home,bool vodka){return Path.Combine(home,vodka?"runtime-0.7.1.txt":"larp-runtime.txt");}
+    static string Index(string home,bool vodka){return Path.Combine(home,vodka?"runtime-0.7.3.txt":"larp-runtime.txt");}
     string Bin {get{return Path.GetDirectoryName(RuntimeExe);}}
     string GameFolderFile {get{return Path.Combine(Home,"game-dir.txt");}}
     static string LocalPath(string path){
@@ -29,10 +29,12 @@ internal sealed partial class LauncherConfig {
         try{return LocalPath(File.ReadAllText(index).Trim());}
         catch(IOException){return "";}catch(ArgumentException){return "";}catch(InvalidDataException){return "";}
     }
-    // The 1.6.1 launcher still reads runtime.txt. Leave its selection intact.
+    // Prefer the most recent installation. Each version keeps its own
+    // selector, so older launchers can still open the original profile.
     internal static string PreviousVodka(string home){
-        string selected=ReadLocation(Path.Combine(home,"runtime.txt"));
-        foreach(string path in new[]{selected,Path.Combine(home,"VODKA-0.7.0")}){
+        foreach(string path in new[]{
+            ReadLocation(Path.Combine(home,"runtime-0.7.1.txt")),Path.Combine(home,"VODKA-0.7.1"),
+            ReadLocation(Path.Combine(home,"runtime.txt")),Path.Combine(home,"VODKA-0.7.0")}){
             if(path.Length>0 && File.Exists(Path.Combine(path,"vodka.exe")) &&
                Directory.Exists(Path.Combine(path,"data","7952987A")))return path;
         }
@@ -51,9 +53,9 @@ internal sealed partial class LauncherConfig {
         string root=ReadLocation(Index(home,vodka));
         if(root.Length>0 && File.Exists(Path.Combine(root,exe)))return root;
         var adjacent=Path.GetDirectoryName(typeof(LegendsLauncher).Assembly.Location);
-        string leaf=vodka?"VODKA-0.7.1":"Runtime";
+        string leaf=vodka?"VODKA-0.7.3":"Runtime";
         string local=Path.GetDirectoryName(Path.GetFullPath(home));
-        string known=Path.Combine(local,vodka?@"Legends Tests\VODKA-0.7.1":@"Legends Launcher\Runtime");
+        string known=Path.Combine(local,vodka?@"Legends Tests\VODKA-0.7.3":@"Legends Launcher\Runtime");
         foreach(var p in new[]{Path.Combine(home,leaf),Path.Combine(adjacent,leaf),Path.Combine(adjacent,vodka?"Vodka":"Larp"),adjacent,known}){
             if(File.Exists(Path.Combine(p,exe)))return LocalPath(p);
         }
@@ -84,12 +86,51 @@ internal sealed partial class LauncherConfig {
             if(BitConverter.ToString(sha.ComputeHash(src)).Replace("-","")!=expected)
                 throw new InvalidDataException("The "+RuntimeName+" executable failed the SHA-256 check.");
     }
+    // Fingerprint the unmodified v0.7.3 shader tree, including the promoted
+    // binding sidecars. Each record is a lower-case relative path, '|', the
+    // upper-case SHA-256 of its bytes and LF, sorted by ordinal path.
+    static void VerifyVodkaShaders(string root){
+        const string expected="D3331B4FDD99A28C89AD98EA11EBA54E6F1D1545E906E255788B95583008A745";
+        const string problem="The VODKA 0.7.3 shader pack is incomplete or changed. Restore the full shader-replace folder from the matching Windows ZIP.";
+        string shaders=Path.Combine(root,"shader-replace");
+        var files=new System.Collections.Generic.SortedDictionary<string,string>(StringComparer.Ordinal);
+        foreach(string sub in new[]{"","nvidia-od"}){
+            string dir=Path.Combine(shaders,sub);
+            if(!Directory.Exists(dir) || (File.GetAttributes(dir)&FileAttributes.ReparsePoint)!=0)
+                throw new InvalidDataException(problem);
+            foreach(string file in Directory.EnumerateFileSystemEntries(dir)){
+                var attrs=File.GetAttributes(file);
+                if((attrs&FileAttributes.ReparsePoint)!=0)throw new InvalidDataException(problem);
+                string name=Path.GetFileName(file).ToLowerInvariant();
+                if((attrs&FileAttributes.Directory)!=0){
+                    if(sub.Length==0 && name=="nvidia-od")continue;
+                    throw new InvalidDataException(problem);
+                }
+                if(name=="desktop.ini" || name=="thumbs.db")continue;
+                string rel=sub.Length==0?name:sub+"/"+name;
+                if(files.Count>=182 || files.ContainsKey(rel))throw new InvalidDataException(problem);
+                files.Add(rel,file);
+            }
+        }
+        if(files.Count!=182)throw new InvalidDataException(problem);
+        using(var sha=SHA256.Create()){
+            var manifest=new StringBuilder();
+            foreach(var file in files){
+                using(var src=File.OpenRead(file.Value)){
+                    manifest.Append(file.Key).Append('|')
+                            .Append(BitConverter.ToString(sha.ComputeHash(src)).Replace("-","")).Append('\n');
+                }
+            }
+            if(BitConverter.ToString(sha.ComputeHash(Encoding.UTF8.GetBytes(manifest.ToString()))).Replace("-","")!=expected)
+                throw new InvalidDataException(problem);
+        }
+    }
     internal void VerifyBase(){
-        RequireFile(Executable(Vodka),Vodka?"BEEED5C182CEB16B501BD7661A7FD0D35A83AB5BC13F46F888CE18E9DFB32D6F":
+        RequireFile(Executable(Vodka),Vodka?"B5D150E3F97633A6B64A05BA97E9824BAB82CC91BC17BD7743F9A9AC42DFCDCB":
             "8E0461E4868939D031B71E47AA9490D1A5B1C22535F41941280DB9664EA2DA96");
         if(File.Exists(Path.Combine(Root,Executable(!Vodka))))throw new InvalidDataException("Keep the two runtimes in separate folders for independent settings and saves.");
         RequireFile(Vodka?@"D3D12\D3D12Core.dll":@"bin\D3D12\D3D12Core.dll");
-        if(Vodka)RequireFile("SDL3.dll");
+        if(Vodka){RequireFile("SDL3.dll");VerifyVodkaShaders(Root);}
         if(!Directory.Exists(Path.Combine(Bin,"shader-replace")))throw new DirectoryNotFoundException("Missing shader-replace folder. Choose the complete runtime.");
     }
     internal void ValidateRuntime(){

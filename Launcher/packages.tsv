@@ -1,4 +1,4 @@
-runtime	VODKA	https://github.com/skuza-oss/vodka/releases/download/v0.7.1/vodka-win64.zip	6A71A72E4FF896DDA4811592E2CF4F1107B3929305F9E206E0D177A18BF158FF
+runtime	VODKA	https://github.com/skuza-oss/vodka/releases/download/v0.7.3/vodka-win64.zip	6FC2091E7F894448AE57934873C2848472AA63996B9678FF5EB25769FBB61047
 runtime	LARP	https://github.com/larpcity/larp/releases/download/v1.3.1/larp-v1.3.1-windows-FULL.zip	646510D49837CAD8B7EFC6ADB5B48A7E1ABCAD36DA95A07BEE05CDE66E6DD7A8
 archive	D3D12	https://api.nuget.org/v3-flatcontainer/microsoft.direct3d.d3d12/1.620.2/microsoft.direct3d.d3d12.1.620.2.nupkg	70489669C2BBEAF318B62D72B0AC3E753D521387BFC848C9763791C4E920BFCC
 member	D3D12	build/native/bin/x64/D3D12Core.dll	70A6D47D335B4A15180544C01A35B84474522A369DC582D85FE057313A3AEAA0	D3D12/D3D12Core.dll

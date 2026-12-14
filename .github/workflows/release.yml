@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Existing release tag in vMAJOR.MINOR.PATCH format
+        description: Stable tag (vMAJOR.MINOR.PATCH). A new tag must match the version on main.
         required: true
         type: string
 permissions:
@@ -28,10 +28,18 @@ jobs:
         run: |
           $tag = if ($env:GITHUB_EVENT_NAME -eq 'workflow_dispatch') { $env:MANUAL_TAG } else { $env:GITHUB_REF_NAME }
           if ($tag -cnotmatch '^v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$') { throw 'Enter a stable version tag.' }
+          $source = "refs/tags/$tag"
+          if ($env:GITHUB_EVENT_NAME -eq 'workflow_dispatch') {
+            if ($env:GITHUB_REF -cne 'refs/heads/main') { throw 'Run a manual release from main.' }
+            $existing = git ls-remote --refs --tags "https://github.com/$env:GITHUB_REPOSITORY.git" $source
+            if ($LASTEXITCODE) { throw 'Cannot verify tag availability.' }
+            if (!$existing) { $source = $env:GITHUB_SHA }
+          }
+          "source=$source" >> $env:GITHUB_OUTPUT
           "tag=$tag" >> $env:GITHUB_OUTPUT
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: refs/tags/${{ steps.version.outputs.tag }}
+          ref: ${{ steps.version.outputs.source }}
           persist-credentials: false
       - name: Check release version
         env:
@@ -48,6 +56,31 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ steps.version.outputs.tag }}
         run: |
+          $releases = gh release list --repo "$env:GITHUB_REPOSITORY" --limit 100 --json tagName,isDraft,isPrerelease
+          if ($LASTEXITCODE) { throw 'Cannot check the existing releases.' }
+          foreach ($release in ($releases | ConvertFrom-Json)) {
+            if ($release.tagName -eq $env:RELEASE_TAG) { throw 'This release or draft already exists.' }
+            if (!$release.isDraft -and !$release.isPrerelease -and $release.tagName -cmatch '^v\d+\.\d+\.\d+$' -and
+                [version]($release.tagName.Substring(1)) -ge [version]($env:RELEASE_TAG.Substring(1))) {
+              throw 'Refusing to replace an equal or newer stable release.'
+            }
+          }
+          $tagArgs = @('--verify-tag')
+          if ($env:GITHUB_EVENT_NAME -eq 'workflow_dispatch') {
+            $refs = git ls-remote --refs "https://github.com/$env:GITHUB_REPOSITORY.git" refs/heads/main "refs/tags/$env:RELEASE_TAG"
+            if ($LASTEXITCODE) { throw 'Cannot verify the release target.' }
+            $head = git rev-parse HEAD
+            if ($LASTEXITCODE) { throw 'Cannot verify the tested commit.' }
+            $tagLine = @($refs | Where-Object { $_.EndsWith("refs/tags/$env:RELEASE_TAG") })
+            if ($tagLine.Count -eq 0) {
+              if ($head -cne $env:GITHUB_SHA -or $refs -cnotcontains ($head+[char]9+'refs/heads/main')) {
+                throw 'Main changed since this workflow started. Test the latest commit first.'
+              }
+              $tagArgs = @('--target',$head)
+            } elseif ($tagLine.Count -ne 1 -or $tagLine[0] -cne ($head+[char]9+"refs/tags/$env:RELEASE_TAG")) {
+              throw 'Existing tag and tested commit differ.'
+            }
+          }
           $notes = 'Legend/RELEASE_NOTES.md'
           $summary = if (Test-Path -LiteralPath $notes) { (Get-Content -Raw -LiteralPath $notes).Trim() + "`n`n" } else { '' }
-          gh release create "$env:RELEASE_TAG" dist/Legend-Launcher-win-x64.zip dist/SHA256SUMS.txt --repo "$env:GITHUB_REPOSITORY" --verify-tag --latest --title "Legend Launcher $env:RELEASE_TAG" --notes "$($summary)Extract Legend-Launcher-win-x64.zip and open Legends Launcher.exe. [Setup guide](https://github.com/$env:GITHUB_REPOSITORY/blob/$env:RELEASE_TAG/QUICKSTART.txt) · [RTX 5090 results and test conditions](https://github.com/$env:GITHUB_REPOSITORY/blob/$env:RELEASE_TAG/benchmarks/README.md)"
+          gh release create "$env:RELEASE_TAG" dist/Legend-Launcher-win-x64.zip dist/SHA256SUMS.txt --repo "$env:GITHUB_REPOSITORY" @tagArgs --latest --title "Legend Launcher $env:RELEASE_TAG" --notes "$($summary)Extract Legend-Launcher-win-x64.zip and open Legends Launcher.exe. [Setup guide](https://github.com/$env:GITHUB_REPOSITORY/blob/$env:RELEASE_TAG/QUICKSTART.txt) · [RTX 5090 results and test conditions](https://github.com/$env:GITHUB_REPOSITORY/blob/$env:RELEASE_TAG/benchmarks/README.md)"

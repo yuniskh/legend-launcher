@@ -42,12 +42,18 @@ $sourceCache=if($Cache){(Resolve-Path -LiteralPath $Cache).ProviderPath}else{$nu
 $previous=$null
 if($PreviousExe){
  # Use only a verified binary and synthetic data. Never read a player's profile.
- $legacy=Join-Path $homePath 'VODKA-0.7.0'
+ $priorHash=(Get-FileHash -LiteralPath $PreviousExe -Algorithm SHA256).Hash
+ switch($priorHash){
+  'BEEED5C182CEB16B501BD7661A7FD0D35A83AB5BC13F46F888CE18E9DFB32D6F' { $priorVersion='0.7.1';$selector='runtime-0.7.1.txt' }
+  'F2B06D8BCC588EC130666E1B19244B726EBD2D172A4820AAA7F4288450E1C41D' { $priorVersion='0.7.0';$selector='runtime.txt' }
+  default { throw 'Expected a verified 0.7.1 or 0.7.0 fixture.' }
+ }
+ $legacy=Join-Path $base ('Custom setup '+$priorVersion)
  $legacyData=Join-Path $legacy 'data'
  $story=Join-Path $legacyData '7952987A\saves\sample\slot'
  [void][IO.Directory]::CreateDirectory((Split-Path -Parent $story))
  [IO.File]::Copy((Resolve-Path -LiteralPath $PreviousExe).ProviderPath,(Join-Path $legacy 'vodka.exe'))
- [IO.File]::WriteAllText((Join-Path $homePath 'runtime.txt'),$legacy)
+ [IO.File]::WriteAllText((Join-Path $homePath $selector),$legacy)
  [IO.File]::WriteAllText((Join-Path $legacyData '7952987A\settings.ini'),"[picture]`r`nresolution = 1920x1080`r`n")
  [IO.File]::WriteAllText((Join-Path $legacyData 'bindings.ini'),'fixture')
  [IO.File]::WriteAllText($story,'synthetic progress')
@@ -57,7 +63,22 @@ if($PreviousExe){
 }
 $testVodka=$install.Invoke($null,[object[]]@($homePath.PSObject.BaseObject,$true,$null,[Threading.CancellationToken]::None,$sourceCache,$previous))
 $testLarp=$install.Invoke($null,[object[]]@($homePath.PSObject.BaseObject,$false,$null,[Threading.CancellationToken]::None,$sourceCache,$null))
-Confirm-Legends ((Split-Path -Leaf $testVodka) -eq 'VODKA-0.7.1') 'new VODKA version directory'
+Confirm-Legends ((Split-Path -Leaf $testVodka) -eq 'VODKA-0.7.3') 'new VODKA version directory'
+$probe=New-LegendsConfig $true $testVodka
+$pack=Join-Path $testVodka 'shader-replace'
+$sidecars=@(Get-ChildItem -LiteralPath $pack -File | Where-Object {$_.Extension -in '.cbvs','.srvs','.tsrvs','.tuavs'})
+Confirm-Legends ($sidecars.Count -eq 16) 'all promoted shader binding files installed'
+$sample=$sidecars[0].FullName
+$bytes=[IO.File]::ReadAllBytes($sample)
+foreach($case in 'missing','changed'){
+ try{
+  if($case -eq 'missing'){[IO.File]::Delete($sample)}else{[IO.File]::AppendAllText($sample,'changed')}
+  $blocked=$false
+  try{Invoke-LegendsMethod $probe VerifyBase}catch{$blocked=$_.Exception.GetBaseException().Message.Contains('shader pack')}
+  Confirm-Legends $blocked "reject $case shader sidecar"
+ }finally{[IO.File]::WriteAllBytes($sample,$bytes)}
+}
+Invoke-LegendsMethod $probe VerifyBase
 if($previous){
  $newStory=Join-Path $testVodka 'data\7952987A\saves\sample\slot'
  Confirm-Legends ([IO.File]::ReadAllText($newStory) -eq 'synthetic progress' -and !(Test-Path -LiteralPath ($newStory+'.dll'))) 'import save and exclude other binaries'
@@ -65,7 +86,7 @@ if($previous){
  Confirm-Legends ([IO.File]::ReadAllText((Join-Path $testVodka 'data\7952987A\settings.ini')) -match '1920x1080') 'preserve picture settings'
  [IO.File]::WriteAllText($newStory,'new progress')
  Invoke-LegendsMethod (New-LegendsConfig $true $testVodka) RememberRuntime
- Confirm-Legends ([IO.File]::ReadAllText($story) -eq 'synthetic progress' -and [IO.File]::ReadAllText((Join-Path $homePath 'runtime.txt')) -eq $legacy) 'independent progress and rollback selector'
+ Confirm-Legends ([IO.File]::ReadAllText($story) -eq 'synthetic progress' -and [IO.File]::ReadAllText((Join-Path $homePath $selector)) -eq $legacy) 'independent progress and rollback selector'
 }
 $lb=Join-Path $testLarp 'bin'
 $refused=$false
