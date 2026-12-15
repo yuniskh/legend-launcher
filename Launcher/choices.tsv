@@ -10,7 +10,9 @@ picture	ray_reconstruction	DLSS Ray Reconstruction	default, off, on
 picture	frame_generation	Frame generation	default, off, 2x, 3x, 4x
 picture	frame_generator	Frame generator	default, dlss, fsr
 picture	reflex	NVIDIA Reflex	default, off, on, boost
-picture	frame_warp	Frame Warp	default, off, on
+picture	frame_warp	Reflex 2 Frame Warp	default, off, on
+picture	frame_warp_reach	Frame Warp reach (degrees)	default, 1.0, 1.5, 1.9, 2.5, 3.0, 4.0
+picture	rain_fix	Rain Fix	default, off, on
 picture	texture_detail	Texture detail	default, full, 1 level down, 2 levels down
 picture	depth_of_field	Depth of field	default, off, on
 picture	first_person	First-person view	default, off, on

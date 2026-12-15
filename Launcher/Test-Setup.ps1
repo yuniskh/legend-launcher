@@ -44,9 +44,10 @@ if($PreviousExe){
  # Use only a verified binary and synthetic data. Never read a player's profile.
  $priorHash=(Get-FileHash -LiteralPath $PreviousExe -Algorithm SHA256).Hash
  switch($priorHash){
+  'B5D150E3F97633A6B64A05BA97E9824BAB82CC91BC17BD7743F9A9AC42DFCDCB' { $priorVersion='0.7.3';$selector='runtime-0.7.3.txt' }
   'BEEED5C182CEB16B501BD7661A7FD0D35A83AB5BC13F46F888CE18E9DFB32D6F' { $priorVersion='0.7.1';$selector='runtime-0.7.1.txt' }
   'F2B06D8BCC588EC130666E1B19244B726EBD2D172A4820AAA7F4288450E1C41D' { $priorVersion='0.7.0';$selector='runtime.txt' }
-  default { throw 'Expected a verified 0.7.1 or 0.7.0 fixture.' }
+  default { throw 'Expected a verified 0.7.3, 0.7.1 or 0.7.0 fixture.' }
  }
  $legacy=Join-Path $base ('Custom setup '+$priorVersion)
  $legacyData=Join-Path $legacy 'data'
@@ -63,8 +64,10 @@ if($PreviousExe){
 }
 $testVodka=$install.Invoke($null,[object[]]@($homePath.PSObject.BaseObject,$true,$null,[Threading.CancellationToken]::None,$sourceCache,$previous))
 $testLarp=$install.Invoke($null,[object[]]@($homePath.PSObject.BaseObject,$false,$null,[Threading.CancellationToken]::None,$sourceCache,$null))
-Confirm-Legends ((Split-Path -Leaf $testVodka) -eq 'VODKA-0.7.3') 'new VODKA version directory'
+Confirm-Legends ((Split-Path -Leaf $testVodka) -eq 'VODKA-0.7.5') 'new VODKA version directory'
 $probe=New-LegendsConfig $true $testVodka
+$warpDll=Join-Path $testVodka 'dlss\nvngx_latewarp.dll'
+Confirm-Legends ((Get-FileHash -LiteralPath $warpDll -Algorithm SHA256).Hash -ceq '4CD075C1602458F731480DB39C8C84965FB15C36E77C5ECC3304A6C199A893D2') 'verified NVIDIA Frame Warp library'
 $pack=Join-Path $testVodka 'shader-replace'
 $sidecars=@(Get-ChildItem -LiteralPath $pack -File | Where-Object {$_.Extension -in '.cbvs','.srvs','.tsrvs','.tuavs'})
 Confirm-Legends ($sidecars.Count -eq 16) 'all promoted shader binding files installed'
@@ -108,6 +111,13 @@ foreach($v in $true,$false){
  $schema=Get-LegendsField $config ByKey
  foreach($key in $schema.Keys){$op=$schema[$key];foreach($value in (Get-LegendsField $op Choices)){if((Invoke-LegendsMethod $op Normalize @($value)) -ne $value){throw $key}}}
  Confirm-Legends ($schema.Count -gt 110) "all choices for $($schema.Count) settings"
+ Confirm-Legends ($schema.ContainsKey('frame_warp_reach') -eq $v -and $schema.ContainsKey('rain_fix') -eq $v) 'VODKA-only picture controls'
+ if($v){
+  Set-LegendsField $config 'frame_warp_reach' '1.9'
+  Set-LegendsField $config 'rain_fix' 'off'
+  $snapshot=Invoke-LegendsMethod $config Load
+  Confirm-Legends ($snapshot['frame_warp_reach'] -eq '1.9' -and $snapshot['rain_fix'] -eq 'off') 'round-trip VODKA picture controls'
+ }
  Set-LegendsField $config 'frame_rate' $(if($v){'40'}else{'30'})
  Set-LegendsField $config 'console_mode' $(if($v){'s'}else{'x'})
  Set-LegendsField $config 'resolution' $(if($v){'2560x1440'}else{'1920x1080'})

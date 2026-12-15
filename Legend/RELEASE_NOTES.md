@@ -1,3 +1,5 @@
-**Legend Launcher 1.6.3** installs [VODKA 0.7.3](https://github.com/skuza-oss/vodka/releases/tag/v0.7.3) with updates to frame pacing, texture streaming and NVIDIA lighting. Legend checks all 182 shader files before play. LARP City 1.3.1 remains available.
+**Legend Launcher 1.6.4**
 
-**Upgrading?** Close the game, extract Legend into a new folder and choose **VODKA → Install**. Choose **Yes** to copy saves, settings and bindings from 0.7.1 or 0.7.0. The old folder stays intact. The first launch may take longer while shaders are prepared.
+Legend installs [VODKA 0.7.5](https://github.com/skuza-oss/vodka/releases/tag/v0.7.5) with changes to CPU pacing, texture streaming and rain rendering. Settings now include Rain Fix and a rotation limit for experimental NVIDIA Reflex 2 Frame Warp. Frame Warp stays off by default. LARP City remains at 1.3.1.
+
+**Upgrading from 1.6.3, 1.6.2 or 1.6.1?** Close the game and extract the ZIP into a new folder. Choose **VODKA → Install**. Select **Yes** to copy saves, settings and bindings from the newest detected supported version (0.7.3, 0.7.1 or 0.7.0), or **No** for a clean profile. Keep the old folder and launcher for rollback.
