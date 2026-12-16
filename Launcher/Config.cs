@@ -144,6 +144,12 @@ internal sealed partial class LauncherConfig
                 s.Label="Frame-rate cap";s.Help="Real frames per second the game targets. Generated frames are additional.";
             }
             if(key=="first_person_fov"||key=="panel_scale")s.Group="Camera & HUD";
+            if(Vodka && key=="hdr_peak_brightness")s.Help="Match the peak brightness of your HDR display. VODKA defaults to 1000 nits.";
+            if(Vodka && key=="hdr_black_level")s.Help="Lower values deepen shadows. VODKA defaults to 50.";
+            if(Vodka && key=="hdr_brightness")s.Help="Adjust the overall HDR picture. VODKA defaults to 50.";
+            if(Vodka && key=="hdr_paper_white")s.Help="Adjust the HUD, menus and overlays in HDR. VODKA defaults to 150 nits.";
+            if(Vodka && key=="perf_alerts")s.Help="Auto warns about performance drops. Always shows the current limiter. Press F11 to dismiss.";
+            if(Vodka && key=="perf_alerts")s.Group="Performance";
             if(Vodka && key=="frame_warp")s.Help="Experimental. Requires an RTX GPU, an active upscaler and the NVIDIA Frame Warp library.";
             if(Vodka && key=="frame_warp_reach"){s.Experimental=true;s.Help="Maximum rotation per frame. Above 1.9 degrees, screen edges may smear.";}
             if(Vodka && key=="rain_fix")s.Help="Override rain outside missions and cutscenes. Default follows VODKA.";

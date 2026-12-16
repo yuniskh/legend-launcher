@@ -7,14 +7,14 @@ using System.Text;
 using System.Text.RegularExpressions;
 
 internal sealed partial class LauncherConfig {
-    const string VodkaHash="515E2AF1BBC04FD883DA3E09D1CADDBEEA08D98D00512F2847443D778A55262D";
+    const string VodkaHash="A9E9DE63B5BA54604B1FAD86ADB5F776DAC4CED64834AC7D458F73F0EDE126BE";
     internal readonly bool Vodka;
     internal string ShortName {get{return Vodka?"VODKA":"LARP City";}}
-    internal string RuntimeName {get{return Vodka?"VODKA 0.7.5":"LARP City 1.3.1";}}
+    internal string RuntimeName {get{return Vodka?"VODKA 0.7.6":"LARP City 1.3.1";}}
     internal string RuntimeExe {get{return Path.Combine(Root,Executable(Vodka));}}
     internal bool RuntimePresent {get{return File.Exists(RuntimeExe);}}
     static string Executable(bool vodka){return vodka?"vodka.exe":@"bin\larp.exe";}
-    static string Index(string home,bool vodka){return Path.Combine(home,vodka?"runtime-0.7.5.txt":"larp-runtime.txt");}
+    static string Index(string home,bool vodka){return Path.Combine(home,vodka?"runtime-0.7.6.txt":"larp-runtime.txt");}
     string Bin {get{return Path.GetDirectoryName(RuntimeExe);}}
     string GameFolderFile {get{return Path.Combine(Home,"game-dir.txt");}}
     static string LocalPath(string path){
@@ -34,6 +34,7 @@ internal sealed partial class LauncherConfig {
     // selector, so older launchers can still open the original profile.
     internal static string PreviousVodka(string home){
         foreach(string path in new[]{
+            ReadLocation(Path.Combine(home,"runtime-0.7.5.txt")),Path.Combine(home,"VODKA-0.7.5"),
             ReadLocation(Path.Combine(home,"runtime-0.7.3.txt")),Path.Combine(home,"VODKA-0.7.3"),
             ReadLocation(Path.Combine(home,"runtime-0.7.1.txt")),Path.Combine(home,"VODKA-0.7.1"),
             ReadLocation(Path.Combine(home,"runtime.txt")),Path.Combine(home,"VODKA-0.7.0")}){
@@ -55,9 +56,9 @@ internal sealed partial class LauncherConfig {
         string root=ReadLocation(Index(home,vodka));
         if(root.Length>0 && File.Exists(Path.Combine(root,exe)))return root;
         var adjacent=Path.GetDirectoryName(typeof(LegendsLauncher).Assembly.Location);
-        string leaf=vodka?"VODKA-0.7.5":"Runtime";
+        string leaf=vodka?"VODKA-0.7.6":"Runtime";
         string local=Path.GetDirectoryName(Path.GetFullPath(home));
-        string known=Path.Combine(local,vodka?@"Legends Tests\VODKA-0.7.5":@"Legends Launcher\Runtime");
+        string known=Path.Combine(local,vodka?@"Legends Tests\VODKA-0.7.6":@"Legends Launcher\Runtime");
         foreach(var p in new[]{Path.Combine(home,leaf),Path.Combine(adjacent,leaf),Path.Combine(adjacent,vodka?"Vodka":"Larp"),adjacent,known}){
             string file=Path.Combine(p,exe);
             if(!File.Exists(file))continue;
@@ -93,12 +94,12 @@ internal sealed partial class LauncherConfig {
             if(BitConverter.ToString(sha.ComputeHash(src)).Replace("-","")!=expected)
                 throw new InvalidDataException("The "+RuntimeName+" executable failed the SHA-256 check.");
     }
-    // Fingerprint the unmodified v0.7.5 shader tree, including the promoted
+    // Fingerprint the unmodified v0.7.6 shader tree, including the promoted
     // binding sidecars. Each record is a lower-case relative path, '|', the
     // upper-case SHA-256 of its bytes and LF, sorted by ordinal path.
     static void VerifyVodkaShaders(string root){
         const string expected="D3331B4FDD99A28C89AD98EA11EBA54E6F1D1545E906E255788B95583008A745";
-        const string problem="The VODKA 0.7.5 shader pack is incomplete or changed. Restore the full shader-replace folder from the matching Windows ZIP.";
+        const string problem="The VODKA 0.7.6 shader pack is incomplete or changed. Restore the full shader-replace folder from the matching Windows ZIP.";
         string shaders=Path.Combine(root,"shader-replace");
         var files=new System.Collections.Generic.SortedDictionary<string,string>(StringComparer.Ordinal);
         foreach(string sub in new[]{"","nvidia-od"}){

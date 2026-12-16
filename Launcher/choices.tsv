@@ -1,6 +1,10 @@
 picture	resolution	Resolution	default, 3840x2400, 3840x2160, 3440x1440, 2560x1600, 2560x1440, 1920x1200, 1920x1080, 1680x1050, 1664x936, 1280x800, 1280x720
 picture	display_mode	Window mode	default, borderless, windowed
 picture	hdr	HDR10 output	default, off, on
+picture	hdr_peak_brightness	HDR peak brightness (nits)	default, 400, 500, 600, 700, 800, 900, 1000, 1100, 1200, 1300, 1400, 1500, 1600, 1700, 1800, 1900, 2000, 2500, 3000, 4000
+picture	hdr_black_level	HDR black level	default, 0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 100
+picture	hdr_brightness	HDR brightness	default, 0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 100
+picture	hdr_paper_white	HDR HUD brightness (nits)	default, 80, 100, 120, 150, 180, 203, 250, 300, 400, 500
 picture	frame_rate	Frame-rate cap	default, 20, 30, 40, 60
 picture	upscaler	Upscaler	default, off, dlss, fsr
 picture	upscaler_mode	Upscaler mode	default, native, ultra quality, quality, balanced, performance, ultra performance
@@ -32,6 +36,7 @@ picture	motion_blur_scale	Motion blur scale	default, 0.25, 0.5, 0.75, 1, 1.5, 2
 picture	gamma	Gamma	default, 0 to 30
 picture	sync_interval	Sync interval	default, 1, 2, 3, 4
 picture	panel_scale	Overlay scale	default, 75%, 100%, 125%, 150%, 200%
+picture	perf_alerts	Performance alerts	default, auto, always, off
 untested	desired_fps	Desired frame rate	default, 30, 40, 60
 untested	directional_shadow_quality	Sun shadow quality	default, low, medium, high, ultra
 untested	global_illumination_quality	Global illumination quality	default, low, medium, high, ultra

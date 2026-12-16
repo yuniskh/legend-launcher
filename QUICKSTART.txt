@@ -1,8 +1,8 @@
-Legend Launcher 1.6.4  |  Windows x64
+Legend Launcher 1.6.5  |  Windows x64
 
-New in 1.6.4
-VODKA 0.7.5 updates CPU pacing, texture streaming and rain rendering.
-Rain Fix and Frame Warp reach are optional. Frame Warp defaults to off.
+New in 1.6.5
+VODKA 0.7.6 addresses fast-driving stalls and moves log writes off the render thread.
+Use Settings to calibrate HDR or adjust performance alerts. F11 hides an alert.
 Legend verifies the full shader pack before play. LARP City stays at 1.3.1.
 
 1. Extract the ZIP to a new folder. Open Legends Launcher.exe as a standard user.
@@ -11,9 +11,9 @@ Legend verifies the full shader pack before play. LARP City stays at 1.3.1.
 3. Choose your existing game folder once. Review Settings and use
    Check files. Select Play when ready.
 
-Upgrading from 1.6.3, 1.6.2 or 1.6.1? Close the game. Select VODKA and
+Upgrading from Legend 1.6.1 through 1.6.4? Close the game. Select VODKA and
 Install. Choose Yes to copy your saves, settings and bindings from the
-newest supported setup (0.7.3, 0.7.1 or 0.7.0), or No to start fresh.
+newest supported setup (0.7.5, 0.7.3, 0.7.1 or 0.7.0), or No to start fresh.
 Keep your old folder and launcher for rollback. Each version has its own
 cache, so the first launch may take longer while shaders are prepared.
 

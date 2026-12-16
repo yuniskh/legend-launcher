@@ -44,7 +44,7 @@ internal static class RuntimeSetup {
                !trustedHost)
                 throw new InvalidDataException("Unexpected download location.");
             var request=(HttpWebRequest)WebRequest.Create(uri);
-            request.UserAgent="Legend-Launcher/1.6.4";request.Timeout=60000;request.ReadWriteTimeout=90000;
+            request.UserAgent="Legend-Launcher/1.6.5";request.Timeout=60000;request.ReadWriteTimeout=90000;
             request.AllowAutoRedirect=false;
             using(token.Register(request.Abort))
             using(var response=(HttpWebResponse)request.GetResponse()){
@@ -118,7 +118,8 @@ internal static class RuntimeSetup {
         string exe=Path.Combine(previous,"vodka.exe");
         PlainPath(exe);
         string prior=Digest(exe);
-        if(prior!="B5D150E3F97633A6B64A05BA97E9824BAB82CC91BC17BD7743F9A9AC42DFCDCB" &&
+        if(prior!="515E2AF1BBC04FD883DA3E09D1CADDBEEA08D98D00512F2847443D778A55262D" &&
+           prior!="B5D150E3F97633A6B64A05BA97E9824BAB82CC91BC17BD7743F9A9AC42DFCDCB" &&
            prior!="BEEED5C182CEB16B501BD7661A7FD0D35A83AB5BC13F46F888CE18E9DFB32D6F" &&
            prior!="F2B06D8BCC588EC130666E1B19244B726EBD2D172A4820AAA7F4288450E1C41D")
             throw new InvalidDataException("Previous VODKA executable failed the SHA-256 check. No profile was imported.");
@@ -134,7 +135,7 @@ internal static class RuntimeSetup {
     // The test harness can supply a local cache by digest. Every input, even
     // a cached one, must match the embedded pin before it is opened.
     internal static string Install(string home,bool vodka,Action<string> status,CancellationToken token,string cache=null,string previous=null){
-        string dest=Path.Combine(home,vodka?"VODKA-0.7.5":"Runtime");
+        string dest=Path.Combine(home,vodka?"VODKA-0.7.6":"Runtime");
         if(Directory.Exists(dest)||File.Exists(dest))throw new IOException("Existing folder preserved. Choose the runtime folder or move your old installation first.");
         string stage=Path.Combine(home,"setup-"+Guid.NewGuid().ToString("N").Substring(0,16));
         if(Directory.Exists(stage))throw new IOException("Setup folder already exists.");
@@ -213,7 +214,7 @@ internal sealed partial class LauncherScreen {
         if(isBusy||verifying||config.RuntimePresent)return;
         if(edits.Count!=0){Notice("Apply or discard your edits first.",true);return;}
         bool vodka=config.Vodka;
-        string blurb=vodka?"VODKA 0.7.5 and its Microsoft, SDL, NVIDIA and AMD graphics components":"LARP City 1.3.1, NVIDIA Windows package";
+        string blurb=vodka?"VODKA 0.7.6 and its Microsoft, SDL, NVIDIA and AMD graphics components":"LARP City 1.3.1, NVIDIA Windows package";
         string note="Download "+blurb+" from upstream publishers?\n\nLegend verifies SHA-256 hashes and installs in your local app data. Each runtime keeps separate saves. You can also choose an existing folder.\n\nOnly install software you trust.";
         if(MessageBox.Show(Window,note,"Install "+config.ShortName,MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
         string home=config.Home;
@@ -222,7 +223,7 @@ internal sealed partial class LauncherScreen {
             var answer=MessageBox.Show(Window,
                 "Copy saves, settings and bindings from your previous VODKA installation?\n\n"+previous+
                 "\n\nYes copies your profile into the new folder. No starts with a clean profile. The old folder stays intact.",
-                "Upgrade to VODKA 0.7.5",MessageBoxButton.YesNoCancel,MessageBoxImage.Question,MessageBoxResult.Cancel);
+                "Upgrade to VODKA 0.7.6",MessageBoxButton.YesNoCancel,MessageBoxImage.Question,MessageBoxResult.Cancel);
             if(answer==MessageBoxResult.Cancel)return;
             if(answer!=MessageBoxResult.Yes)previous=null;
         }
