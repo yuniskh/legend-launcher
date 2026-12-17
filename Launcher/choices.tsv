@@ -37,6 +37,10 @@ picture	gamma	Gamma	default, 0 to 30
 picture	sync_interval	Sync interval	default, 1, 2, 3, 4
 picture	panel_scale	Overlay scale	default, 75%, 100%, 125%, 150%, 200%
 picture	perf_alerts	Performance alerts	default, auto, always, off
+picture	left_stick_sensitivity	Left stick sensitivity	default, 25%, 50%, 60%, 70%, 80%, 90%, 100%, 110%, 120%, 130%, 140%, 150%, 175%, 200%
+picture	left_stick_curve	Left stick response	default, linear, quadratic
+picture	right_stick_sensitivity	Right stick sensitivity	default, 25%, 50%, 60%, 70%, 80%, 90%, 100%, 110%, 120%, 130%, 140%, 150%, 175%, 200%
+picture	right_stick_curve	Right stick response	default, linear, quadratic
 untested	desired_fps	Desired frame rate	default, 30, 40, 60
 untested	directional_shadow_quality	Sun shadow quality	default, low, medium, high, ultra
 untested	global_illumination_quality	Global illumination quality	default, low, medium, high, ultra

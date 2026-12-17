@@ -157,8 +157,13 @@ function Test-LegendArchive {
     [IO.File]::WriteAllText((Join-Path $lastStable 'vodka.exe'),'Invalid prior executable')
     Confirm-Legend ($previous.Invoke($null,@([string]$profile)) -eq $lastStable) 'prefer 0.7.5 over all older profiles'
     [IO.File]::WriteAllText((Join-Path $profile 'runtime-0.7.5.txt'),$lastStable)
+    $prior076 = Join-Path $profile 'VODKA-0.7.6'
+    [void][IO.Directory]::CreateDirectory((Join-Path $prior076 'data\7952987A'))
+    [IO.File]::WriteAllText((Join-Path $prior076 'vodka.exe'),'Invalid prior executable')
+    Confirm-Legend ($previous.Invoke($null,@([string]$profile)) -eq $prior076) 'prefer 0.7.6 over all older profiles'
+    [IO.File]::WriteAllText((Join-Path $profile 'runtime-0.7.6.txt'),$prior076)
     $upgraded = $configType.GetConstructors($fi)[0].Invoke([object[]]@([string]$profile,$null,$true))
-    Confirm-Legend ($configType.GetField('Root',$fi).GetValue($upgraded) -eq (Join-Path $profile 'VODKA-0.7.6')) 'isolate the previous runtime selector'
+    Confirm-Legend ($configType.GetField('Root',$fi).GetValue($upgraded) -eq (Join-Path $profile 'VODKA-0.7.7')) 'isolate the previous runtime selector'
     $import = $asm.GetType('RuntimeSetup').GetMethod('ImportProfile',[Reflection.BindingFlags]'Static,NonPublic')
     $rejected = $false
     try { $null = $import.Invoke($null,@([string]$old,[string]$stage,[Threading.CancellationToken]::None)) }

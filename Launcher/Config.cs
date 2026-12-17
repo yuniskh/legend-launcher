@@ -150,6 +150,10 @@ internal sealed partial class LauncherConfig
             if(Vodka && key=="hdr_paper_white")s.Help="Adjust the HUD, menus and overlays in HDR. VODKA defaults to 150 nits.";
             if(Vodka && key=="perf_alerts")s.Help="Auto warns about performance drops. Always shows the current limiter. Press F11 to dismiss.";
             if(Vodka && key=="perf_alerts")s.Group="Performance";
+            if(Vodka && key=="left_stick_sensitivity"){s.Group="Camera & HUD";s.Help="100% is standard. Lower values reduce the maximum speed of movement and steering.";}
+            if(Vodka && key=="left_stick_curve"){s.Group="Camera & HUD";s.Help="Linear is standard. Quadratic gives finer control near the center.";}
+            if(Vodka && key=="right_stick_sensitivity"){s.Group="Camera & HUD";s.Help="100% is standard. Lower values reduce the maximum speed of camera turning.";}
+            if(Vodka && key=="right_stick_curve"){s.Group="Camera & HUD";s.Help="Linear is standard. Quadratic gives finer control near the center.";}
             if(Vodka && key=="frame_warp")s.Help="Experimental. Requires an RTX GPU, an active upscaler and the NVIDIA Frame Warp library.";
             if(Vodka && key=="frame_warp_reach"){s.Experimental=true;s.Help="Maximum rotation per frame. Above 1.9 degrees, screen edges may smear.";}
             if(Vodka && key=="rain_fix")s.Help="Override rain outside missions and cutscenes. Default follows VODKA.";

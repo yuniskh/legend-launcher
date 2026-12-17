@@ -44,11 +44,12 @@ if($PreviousExe){
  # Use only a verified binary and synthetic data. Never read a player's profile.
  $priorHash=(Get-FileHash -LiteralPath $PreviousExe -Algorithm SHA256).Hash
  switch($priorHash){
+  'A9E9DE63B5BA54604B1FAD86ADB5F776DAC4CED64834AC7D458F73F0EDE126BE' { $priorVersion='0.7.6';$selector='runtime-0.7.6.txt' }
   '515E2AF1BBC04FD883DA3E09D1CADDBEEA08D98D00512F2847443D778A55262D' { $priorVersion='0.7.5';$selector='runtime-0.7.5.txt' }
   'B5D150E3F97633A6B64A05BA97E9824BAB82CC91BC17BD7743F9A9AC42DFCDCB' { $priorVersion='0.7.3';$selector='runtime-0.7.3.txt' }
   'BEEED5C182CEB16B501BD7661A7FD0D35A83AB5BC13F46F888CE18E9DFB32D6F' { $priorVersion='0.7.1';$selector='runtime-0.7.1.txt' }
   'F2B06D8BCC588EC130666E1B19244B726EBD2D172A4820AAA7F4288450E1C41D' { $priorVersion='0.7.0';$selector='runtime.txt' }
-  default { throw 'Expected a verified 0.7.5, 0.7.3, 0.7.1 or 0.7.0 fixture.' }
+  default { throw 'Expected a verified 0.7.6, 0.7.5, 0.7.3, 0.7.1 or 0.7.0 fixture.' }
  }
  $legacy=Join-Path $base ('Custom setup '+$priorVersion)
  $legacyData=Join-Path $legacy 'data'
@@ -65,13 +66,22 @@ if($PreviousExe){
 }
 $testVodka=$install.Invoke($null,[object[]]@($homePath.PSObject.BaseObject,$true,$null,[Threading.CancellationToken]::None,$sourceCache,$previous))
 $testLarp=$install.Invoke($null,[object[]]@($homePath.PSObject.BaseObject,$false,$null,[Threading.CancellationToken]::None,$sourceCache,$null))
-Confirm-Legends ((Split-Path -Leaf $testVodka) -eq 'VODKA-0.7.6') 'new VODKA version directory'
+Confirm-Legends ((Split-Path -Leaf $testVodka) -eq 'VODKA-0.7.7') 'new VODKA version directory'
 $probe=New-LegendsConfig $true $testVodka
 $warpDll=Join-Path $testVodka 'dlss\nvngx_latewarp.dll'
 Confirm-Legends ((Get-FileHash -LiteralPath $warpDll -Algorithm SHA256).Hash -ceq '4CD075C1602458F731480DB39C8C84965FB15C36E77C5ECC3304A6C199A893D2') 'verified NVIDIA Frame Warp library'
 $pack=Join-Path $testVodka 'shader-replace'
 $sidecars=@(Get-ChildItem -LiteralPath $pack -File | Where-Object {$_.Extension -in '.cbvs','.srvs','.tsrvs','.tuavs'})
 Confirm-Legends ($sidecars.Count -eq 16) 'all promoted shader binding files installed'
+$newShader=Join-Path $pack '6f225b641c5b0708.compute.dxil'
+Confirm-Legends ((Test-Path -LiteralPath $newShader) -and @(Get-ChildItem -LiteralPath $pack -Recurse -File).Count -eq 183) 'all 183 shaders and bindings present'
+$shaderBytes=[IO.File]::ReadAllBytes($newShader)
+try{
+ [IO.File]::Delete($newShader)
+ $blocked=$false
+ try{Invoke-LegendsMethod $probe VerifyBase}catch{$blocked=$_.Exception.GetBaseException().Message.Contains('shader pack')}
+ Confirm-Legends $blocked 'reject a shader pack missing the 0.7.7 compute shader'
+}finally{[IO.File]::WriteAllBytes($newShader,$shaderBytes)}
 $sample=$sidecars[0].FullName
 $bytes=[IO.File]::ReadAllBytes($sample)
 foreach($case in 'missing','changed'){
@@ -115,6 +125,10 @@ foreach($v in $true,$false){
  Confirm-Legends ($schema.ContainsKey('frame_warp_reach') -eq $v -and $schema.ContainsKey('rain_fix') -eq $v) 'VODKA-only picture controls'
  if($v){
   $calibration=@{hdr_peak_brightness='2500';hdr_brightness='55';hdr_black_level='45';hdr_paper_white='180';perf_alerts='always'}
+  $calibration['left_stick_sensitivity']='90%'
+  $calibration['right_stick_sensitivity']='175%'
+  $calibration['left_stick_curve']='linear'
+  $calibration['right_stick_curve']='quadratic'
   $baseline=Invoke-LegendsMethod $config Load
   foreach($key in $calibration.Keys){
    Confirm-Legends ($baseline[$key] -eq 'default') "leave $key at runtime default"
@@ -131,6 +145,9 @@ foreach($v in $true,$false){
  }
  if(!$v){
   Confirm-Legends (!$schema.ContainsKey('perf_alerts') -and !$schema.ContainsKey('hdr_peak_brightness') -and !$schema.ContainsKey('hdr_black_level') -and !$schema.ContainsKey('hdr_brightness')) 'keep VODKA controls out of LARP City'
+  foreach($key in 'left_stick_sensitivity','right_stick_sensitivity','left_stick_curve','right_stick_curve'){
+   Confirm-Legends (!$schema.ContainsKey($key)) "isolate $key from LARP City"
+  }
   $larpValues=Invoke-LegendsMethod $config Load
   Confirm-Legends ($larpValues['hdr_paper_white'] -eq 'default') 'independent LARP City HUD setting'
  }
