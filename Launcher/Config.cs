@@ -144,6 +144,8 @@ internal sealed partial class LauncherConfig
                 s.Label="Frame-rate cap";s.Help="Real frames per second the game targets. Generated frames are additional.";
             }
             if(key=="first_person_fov"||key=="panel_scale")s.Group="Camera & HUD";
+            if(Vodka && key=="panel_scale"){s.Label="F9 overlay size";s.Help="Resize the performance overlay. Use F10 to adjust the settings menu separately.";}
+            if(Vodka && key=="frame_rate")s.Help="Limit the game's own frame rate. 120 FPS is optional. Generated frames are additional.";
             if(Vodka && key=="hdr_peak_brightness")s.Help="Match the peak brightness of your HDR display. VODKA defaults to 1000 nits.";
             if(Vodka && key=="hdr_black_level")s.Help="Lower values deepen shadows. VODKA defaults to 50.";
             if(Vodka && key=="hdr_brightness")s.Help="Adjust the overall HDR picture. VODKA defaults to 50.";

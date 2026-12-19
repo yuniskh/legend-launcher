@@ -110,6 +110,9 @@ function Test-LegendArchive {
     $profile = Join-Path $stage 'Profile'
     [void][IO.Directory]::CreateDirectory($profile)
     $config = $configType.GetConstructors($fi)[0].Invoke([object[]]@([string]$profile,$null,$true))
+    $schema = $configType.GetField('ByKey',$fi).GetValue($config)
+    $rates = $schema['frame_rate'].GetType().GetField('Choices',$fi).GetValue($schema['frame_rate'])
+    Confirm-Legend ($rates -contains '120' -and $rates -contains 'default' -and $rates -contains '60') 'optional VODKA 120 FPS cap with previous choices intact'
     $app = New-Object Windows.Application
     $screenType = $asm.GetType('LauncherScreen',$true)
     $screen = $screenType.GetConstructors($fi)[0].Invoke([object[]]@($config.PSObject.BaseObject))
@@ -162,8 +165,13 @@ function Test-LegendArchive {
     [IO.File]::WriteAllText((Join-Path $prior076 'vodka.exe'),'Invalid prior executable')
     Confirm-Legend ($previous.Invoke($null,@([string]$profile)) -eq $prior076) 'prefer 0.7.6 over all older profiles'
     [IO.File]::WriteAllText((Join-Path $profile 'runtime-0.7.6.txt'),$prior076)
+    $prior077 = Join-Path $profile 'VODKA-0.7.7'
+    [void][IO.Directory]::CreateDirectory((Join-Path $prior077 'data\7952987A'))
+    [IO.File]::WriteAllText((Join-Path $prior077 'vodka.exe'),'Invalid prior executable')
+    Confirm-Legend ($previous.Invoke($null,@([string]$profile)) -eq $prior077) 'prefer 0.7.7 over all older profiles'
+    [IO.File]::WriteAllText((Join-Path $profile 'runtime-0.7.7.txt'),$prior077)
     $upgraded = $configType.GetConstructors($fi)[0].Invoke([object[]]@([string]$profile,$null,$true))
-    Confirm-Legend ($configType.GetField('Root',$fi).GetValue($upgraded) -eq (Join-Path $profile 'VODKA-0.7.7')) 'isolate the previous runtime selector'
+    Confirm-Legend ($configType.GetField('Root',$fi).GetValue($upgraded) -eq (Join-Path $profile 'VODKA-0.8.1')) 'isolate the previous runtime selector'
     $import = $asm.GetType('RuntimeSetup').GetMethod('ImportProfile',[Reflection.BindingFlags]'Static,NonPublic')
     $rejected = $false
     try { $null = $import.Invoke($null,@([string]$old,[string]$stage,[Threading.CancellationToken]::None)) }
