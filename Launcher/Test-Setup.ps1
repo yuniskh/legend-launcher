@@ -166,7 +166,7 @@ foreach($v in $true,$false){
  Set-LegendsField $config 'resolution' $(if($v){'2560x1440'}else{'1920x1080'})
 }
 Click-LegendsButton VodkaButton
-Confirm-Legends ($window.FindName('PlayLabel').Text -eq 'Play VODKA' -and $window.FindName('StatRate').Text -eq '40 FPS' -and $window.FindName('StatResolution').Text -like '2560*1440') 'switch to VODKA isolated settings'
+Confirm-Legends ($window.FindName('PlayLabel').Text -eq 'Story Mode' -and $window.FindName('StatRate').Text -eq '40 FPS' -and $window.FindName('StatResolution').Text -like '2560*1440') 'switch to VODKA isolated settings'
 Click-LegendsButton LarpButton
 Confirm-Legends ($window.FindName('PlayLabel').Text -eq 'Play LARP City' -and $window.FindName('StatRate').Text -eq '30 FPS' -and $window.FindName('StatResolution').Text -like '1920*1080') 'switch to LARP City isolated settings'
 $vPlan=Invoke-LegendsMethod (New-LegendsConfig $true) LaunchCommand
@@ -178,4 +178,75 @@ $bad=Join-Path $base 'Untrusted'
 $rejected=$false
 try{Invoke-LegendsMethod (New-LegendsConfig $true $bad) RememberRuntime}catch{$rejected=$_.Exception.GetBaseException().Message.Contains('SHA-256')}
 Confirm-Legends ($rejected -and !(Test-Path -LiteralPath (Join-Path $bad 'data'))) 'reject executable mismatch before initialization'
+# Exercise launcher routing against synthetic data. Main is never invoked.
+$launchFlag=$asm.GetType('LegendsLauncher').GetProperty('CanLaunch',[Reflection.BindingFlags]'Static,NonPublic')
+Confirm-Legends (!$launchFlag.GetValue($null,$null)) 'no gameplay or server process in the test host'
+$mpConfig=New-LegendsConfig $true
+$original=Join-Path $testVodka 'data\7952987A\settings.ini'
+$cacheMarker=Join-Path $testVodka 'cache\story-only'
+[IO.File]::WriteAllText($cacheMarker,'do not copy')
+$savedir=Join-Path $testVodka 'data\7952987A\saves\mock'
+[void][IO.Directory]::CreateDirectory($savedir)
+$sentinel=Join-Path $savedir 'slot'
+[IO.File]::WriteAllText($sentinel,'story only')
+$before=[IO.File]::ReadAllText($original)
+function Test-Rejection([scriptblock]$call,[string]$pattern) {
+ $blocked=$false
+ try{$null=& $call}catch{$cause=$_.Exception.GetBaseException().Message;$blocked=$cause -match $pattern}
+ if(!$blocked){throw "Expected refusal matching $pattern, got $cause"}
+}
+function Install-Option([bool]$hostOption,$store){
+ $ct.GetMethod('InstallFaster',$fi).Invoke($mpConfig,[object[]]@($hostOption,$null,[Threading.CancellationToken]::None,$(if($store){$store.PSObject.BaseObject}else{$null})))
+}
+$client=Invoke-LegendsMethod $mpConfig get_ClientFolder
+$server=Invoke-LegendsMethod $mpConfig get_ServerFolder
+$fakeCache=Join-Path $base 'broken-download'
+[void][IO.Directory]::CreateDirectory($fakeCache)
+$hash=$ct.GetField('ModZip',[Reflection.BindingFlags]'Static,NonPublic').GetRawConstantValue()
+[IO.File]::WriteAllText((Join-Path $fakeCache $hash),'invalid')
+Test-Rejection {Install-Option $false $fakeCache} 'SHA-256'
+Confirm-Legends (!(Test-Path -LiteralPath $client)) 'bad client download leaves no installation'
+Install-Option $false $sourceCache
+Confirm-Legends (!(Test-Path -LiteralPath $server)) 'multiplayer installation is separate from hosting'
+Install-Option $true $sourceCache
+Invoke-LegendsMethod $mpConfig CheckFaster
+Test-Rejection {Install-Option $false $sourceCache} 'preserved'
+Test-Rejection {Install-Option $true $sourceCache} 'preserved'
+Test-Rejection {Invoke-LegendsMethod (New-LegendsConfig $true $client) RememberRuntime} 'separate from FasterMP'
+Confirm-Legends (!(Test-Path "$client\data\7952987A\saves") -and !(Test-Path "$client\cache\story-only") -and !(Test-Path "$client\data\7952987A\storage") -and !(Test-Path "$testVodka\mods")) 'fresh multiplayer profile, blank cache and clean story runtime'
+Confirm-Legends ((Test-Path "$client\local\larp\logs\.sixm-reports-off") -and (Test-Path "$client\local\larp\mods-data\sixm\no-autojoin.txt") -and (Test-Path "$client\local\larp\mods-data\sixm\no-update.txt")) 'private first-run options and pinned build'
+$env:LARP_MODS_DIR='unexpected';$env:SIXM_LAUNCH_JOIN='1'
+$mpPicture=Join-Path $client 'data\7952987A\settings.ini'
+[IO.File]::WriteAllText($mpPicture,'temporary change')
+$net=Invoke-LegendsMethod $mpConfig MultiplayerPlan
+$sp=Invoke-LegendsMethod $mpConfig LaunchCommand
+Confirm-Legends ($net.FileName -eq "$client\vodka.exe" -and $net.WorkingDirectory -eq $client -and $net.Arguments -ceq $sp.Arguments -and $net.EnvironmentVariables['LARP_NO_MODS'] -eq '0' -and $sp.EnvironmentVariables['LARP_NO_MODS'] -eq '1' -and !$sp.EnvironmentVariables.ContainsKey('LARP_MODS_DIR') -and !$sp.EnvironmentVariables.ContainsKey('SIXM_LAUNCH_JOIN')) 'story native mods off and multiplayer enabled only on its own executable'
+Confirm-Legends ($net.EnvironmentVariables['LARP_DATA_DIR'] -eq "$client\data" -and $net.EnvironmentVariables['LARP_CACHE_DIR'] -eq "$client\cache" -and $net.EnvironmentVariables['SIXM_CLIENT_DLL'] -eq "$client\mods\sixm.dll" -and $net.EnvironmentVariables['LOCALAPPDATA'] -eq "$client\local" -and !$net.EnvironmentVariables.ContainsKey('SIXM_LAUNCH_JOIN')) 'isolated saves, cache, mod settings and local identity'
+Confirm-Legends ([IO.File]::ReadAllText($mpPicture) -ceq $before -and [IO.File]::ReadAllText($original) -ceq $before -and [IO.File]::ReadAllText($sentinel) -ceq 'story only') 'graphics mirrored without changing story progress'
+Click-LegendsButton VodkaButton
+$active=Get-LegendsField $ui config
+Click-LegendsButton PlayButton
+Confirm-Legends ((Get-LegendsField $active CheckedPlan).FileName -eq $sp.FileName) 'Story Mode button'
+Click-LegendsButton MultiButton
+Confirm-Legends ((Get-LegendsField $active CheckedPlan).FileName -eq $net.FileName) 'Multiplayer button'
+Click-LegendsButton HostButton
+Confirm-Legends ($window.FindName('HostOverlay').Visibility -eq 'Visible' -and $window.FindName('HostScope').SelectedIndex -eq 0) 'Host Server prompts before starting'
+Click-LegendsButton CancelHost
+Confirm-Legends ($window.FindName('HostOverlay').Visibility -eq 'Collapsed') 'cancel hosting'
+Click-LegendsButton HostButton
+Click-LegendsButton StartHost
+$hostPlan=Get-LegendsField $active CheckedPlan
+Confirm-Legends ($hostPlan.FileName -eq "$server\sixm-server.exe" -and $hostPlan.Arguments -ceq '--config legend.toml --who home --no-open-port --bind 127.0.0.1:30120' -and $hostPlan.WorkingDirectory -eq $server) 'local host defaults and no automatic port mapping'
+Test-Rejection {Invoke-LegendsMethod $mpConfig HostPlan @('0.0.0.0')} 'connected home network'
+Test-Rejection {Invoke-LegendsMethod $mpConfig HostPlan @('127.0.0.1 --who everyone')} 'connected home network'
+[IO.File]::WriteAllText("$client\mods\extra.asi",'unexpected test marker')
+Test-Rejection {Invoke-LegendsMethod $mpConfig MultiplayerPlan} 'Unexpected binary'
+[IO.File]::Delete("$client\mods\extra.asi")
+[IO.File]::WriteAllText("$client\mods\sixm.dll",'invalid test marker')
+Test-Rejection {Invoke-LegendsMethod $mpConfig MultiplayerPlan} 'SHA-256'
+[IO.File]::WriteAllText("$server\legend.toml",'who="everyone"')
+Test-Rejection {Invoke-LegendsMethod $mpConfig HostPlan @('127.0.0.1')} 'Unexpected host settings'
+Invoke-LegendsMethod $mpConfig ValidateGame
+Confirm-Legends ([IO.File]::ReadAllText($sentinel) -ceq 'story only') 'tampered multiplayer and server rejected independently of Story Mode'
+
 Write-Output 'Complete. No runtime was launched. Test directory stays private.'

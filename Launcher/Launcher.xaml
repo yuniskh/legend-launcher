@@ -55,6 +55,7 @@
    </ControlTemplate></Setter.Value></Setter>
   </Style>
  </Window.Resources>
+ <Grid>
  <Grid x:Name="Shell" Background="{StaticResource Ink}"><Grid.RowDefinitions><RowDefinition Height="60"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
   <Border Background="#141D27" BorderBrush="#2C3946" BorderThickness="0,0,0,1" Padding="25,0"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
@@ -62,7 +63,7 @@
     <TextBlock VerticalAlignment="Center" Foreground="#F1F1EB" FontSize="18" FontWeight="SemiBold" Text="Legends Launcher"/>
    </StackPanel>
    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="27,0,0,0"><Button x:Name="HomeTab" Style="{StaticResource Tab}" Content="Home"/><Button x:Name="SettingsTab" Style="{StaticResource Tab}" Content="Settings" Margin="4,0,0,0"/></StackPanel>
-   <TextBlock Grid.Column="2" Text="PORTABLE  /  1.6.7" FontSize="12" HorizontalAlignment="Right" Foreground="{StaticResource Mint}" VerticalAlignment="Center"/>
+   <TextBlock Grid.Column="2" Text="PORTABLE  /  1.6.8" FontSize="12" HorizontalAlignment="Right" Foreground="{StaticResource Mint}" VerticalAlignment="Center"/>
   </Grid></Border>
   <ScrollViewer x:Name="HomePage" Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
    <StackPanel Margin="26,19,26,7">
@@ -73,8 +74,27 @@
      <StackPanel VerticalAlignment="Center" HorizontalAlignment="Left" Margin="31,0,0,0">
       <TextBlock x:Name="HeroRuntime" FontSize="12" FontWeight="SemiBold" Foreground="#CBE2DA"/>
       <TextBlock Margin="-2,9,0,13" FontFamily="Barlow Condensed, Bahnschrift, Segoe UI" FontWeight="Bold" FontSize="49" LineHeight="46" LineStackingStrategy="BlockLineHeight" Foreground="#FFFAEB">Grand Theft<LineBreak/>Auto VI</TextBlock>
-      <Button x:Name="PlayButton" Style="{StaticResource Primary}" HorizontalAlignment="Left" MinWidth="134" Margin="0,2,0,0"><StackPanel Orientation="Horizontal"><Path Data="M 0,0 L 9,5.5 L 0,11 Z" Fill="#241E1C" VerticalAlignment="Center" Margin="0,0,10,0"/><TextBlock x:Name="PlayLabel" Text="Play game"/></StackPanel></Button>
-      <TextBlock x:Name="SaveTip" FontSize="13" FontWeight="SemiBold" Margin="0,12,0,0" Foreground="#E0EEE8" TextTrimming="CharacterEllipsis" MaxWidth="330"/>
+      <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
+       <Button x:Name="PlayButton" Style="{StaticResource Primary}" Padding="18,10" MinHeight="42">
+        <StackPanel Orientation="Horizontal">
+         <Path Data="M 0,0 L 9,5.5 L 0,11 Z" Fill="#241E1C" VerticalAlignment="Center" Margin="0,0,10,0"/>
+         <TextBlock x:Name="PlayLabel" Text="Story Mode"/>
+        </StackPanel>
+       </Button>
+       <Button x:Name="MultiButton" AutomationProperties.Name="Multiplayer" Background="#9DE6D3" Foreground="#112B29" BorderBrush="#9DE6D3" Padding="17,10" Margin="9,0,0,0" MinHeight="42" ToolTipService.ShowOnDisabled="True">
+        <StackPanel Orientation="Horizontal">
+         <Path VerticalAlignment="Center" Data="M 5,1 A 2.6,2.6 0 1 1 4.99,1 M 0.5,14 C 0.5,8 9.5,8 9.5,14 M 11,1.8 A 2.55,2.55 0 0 1 11,6.9 M 12,9 C 15,9 16,11 16,14" Stroke="#183D35" StrokeThickness="1.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Margin="0,0,9,0"/>
+         <TextBlock Text="Multiplayer"/>
+        </StackPanel>
+       </Button>
+       <Button x:Name="HostButton" AutomationProperties.Name="Host Server" Padding="16,10" MinHeight="42" Background="#F0182532" BorderBrush="#869FAB" Margin="9,0,0,0" ToolTip="Host FasterMP on this PC or a trusted home network. Opens server options first.">
+        <StackPanel Orientation="Horizontal">
+         <Path VerticalAlignment="Center" Data="M 0,0 H 15 V 5 H 0 Z M 0,9 H 15 V 14 H 0 Z M 3,2.5 H 5 M 3,11.5 H 5" Stroke="#C6E6E2" StrokeThickness="1.35" StrokeLineJoin="Round" Margin="0,0,9,0"/>
+         <TextBlock Text="Host Server"/>
+        </StackPanel>
+       </Button>
+      </StackPanel>
+      <TextBlock x:Name="SaveTip" FontSize="13" FontWeight="SemiBold" Margin="0,12,0,0" Foreground="#E0EEE8" TextTrimming="CharacterEllipsis" MaxWidth="480"/>
      </StackPanel>
      <Border HorizontalAlignment="Right" VerticalAlignment="Top" Margin="16" Background="#EF121C28" BorderBrush="#495864" BorderThickness="1" Padding="4" CornerRadius="9">
       <StackPanel Orientation="Horizontal">
@@ -109,5 +129,23 @@
    </Grid>
   </Grid>
   <Border Grid.Row="2" BorderThickness="0,1,0,0" BorderBrush="#2E3C47" Background="#151E28" Padding="25,2"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><DockPanel LastChildFill="True" VerticalAlignment="Center"><Ellipse x:Name="StatusDot" Width="7" Height="7" Fill="{StaticResource Mint}" VerticalAlignment="Center" Margin="0,0,8,0"/><TextBlock x:Name="StatusLine" Foreground="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite"/></DockPanel><StackPanel Grid.Column="1" Orientation="Horizontal" Margin="10,0,0,0"><Button x:Name="VerifyButton" Style="{StaticResource Link}" FontSize="12" Content="Check files" ToolTip="Check the selected executable and required local files."/></StackPanel></Grid></Border>
+ </Grid>
+ <Grid x:Name="HostOverlay" Visibility="Collapsed" Background="#C6090F16" KeyboardNavigation.TabNavigation="Cycle">
+  <Border Width="482" HorizontalAlignment="Center" VerticalAlignment="Center" Background="#172430" BorderThickness="1" BorderBrush="#42605F" CornerRadius="12" Padding="25,21">
+   <StackPanel>
+    <TextBlock Text="FASTERMP    /    BUILD 196" Foreground="{StaticResource Mint}" FontSize="12" FontWeight="SemiBold"/>
+    <TextBlock Text="Host a server" Style="{StaticResource Title}" Margin="0,5,0,6"/>
+    <TextBlock Text="The server runs in its own console. It stays off the public list and never asks your router to open a port." Foreground="#D1DEE6" TextWrapping="Wrap" LineHeight="20" FontSize="14"/>
+    <TextBlock Margin="0,17,0,6" FontSize="13" Text="Who can join" FontWeight="SemiBold" Foreground="{StaticResource Muted}"/>
+    <ComboBox x:Name="HostScope" MinHeight="38" AutomationProperties.Name="Who can join"/>
+    <TextBlock x:Name="HostMessage" Margin="0,9,0,6" MinHeight="41" Foreground="{StaticResource Mint}" FontSize="13" LineHeight="19" TextWrapping="Wrap"/>
+    <TextBlock Text="Up to 8 players    ·    UDP 30120    ·    Ctrl+C in the console to stop" FontSize="12" Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,0,0,18"/>
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+     <Button x:Name="CancelHost" Content="Cancel" Margin="0,0,10,0"/>
+     <Button x:Name="StartHost" Style="{StaticResource Primary}" Content="Start server"/>
+    </StackPanel>
+   </StackPanel>
+  </Border>
+ </Grid>
  </Grid>
 </Window>

@@ -10,11 +10,13 @@ using System.Windows.Forms;
 [assembly: AssemblyTitle("Legends Launcher")]
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.8")]
 [assembly: AssemblyProduct("Legends Launcher")]
-[assembly: AssemblyDescription("Legends Launcher for VODKA 0.8.1 and LARP City 1.3.1")]
-[assembly: AssemblyVersion("1.6.7.0")]
+[assembly: AssemblyDescription("Legends Launcher for VODKA 0.8.1, FasterMP and LARP City 1.3.1")]
+[assembly: AssemblyVersion("1.6.8.0")]
 
 internal static class LegendsLauncher
 {
+    // Tests load the assembly without entering Main. They can only inspect launch plans.
+    internal static bool CanLaunch {get;private set;}
     private static readonly Assembly ThisAssembly = typeof(LegendsLauncher).Assembly;
 
     internal static Stream Resource(string name)
@@ -63,6 +65,7 @@ internal static class LegendsLauncher
             Directory.CreateDirectory(home);
             var config=new LauncherConfig(home);
             var app=new System.Windows.Application();
+            CanLaunch=true;
             return app.Run(new LauncherScreen(config).Window);
         } catch(Exception error){
             MessageBox.Show(error.Message,"Legends Launcher",MessageBoxButtons.OK,MessageBoxIcon.Error);

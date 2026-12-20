@@ -1,16 +1,28 @@
-Legend Launcher 1.6.7  |  Windows x64
+Legend Launcher 1.6.8  |  Windows x64
 
-New in 1.6.7
-VODKA 0.8.1 includes the 0.8.0 rendering and memory updates.
-Settings > Performance offers an optional 120 FPS cap for VODKA.
-Press F9 to show performance and F10 for in-game settings.
-LARP City stays at 1.3.1.
+New in 1.6.8
+VODKA now offers Story Mode, Multiplayer and Host Server. If you already
+use 1.6.7, keep your VODKA 0.8.1 folder. LARP City remains separate.
 
 1. Extract the ZIP to a new folder. Open Legends Launcher.exe as a standard user.
 2. Choose VODKA or LARP City. Select Install for a new setup, or Choose
    folder to use a compatible local runtime. The LARP City build is NVIDIA.
 3. Choose your existing game folder once. Review Settings and use
-   Check files. Select Play when ready.
+   Check files. Story Mode uses your regular saves and disables mods.
+
+Optional FasterMP build 196
+- Back up your saves. Install Multiplayer only if you trust FasterMP.
+  The client is native code. It uses separate saves and cache, copies
+  your controls once and mirrors your graphics settings at each launch.
+- Select Multiplayer to install, then select it again to play. Press F8
+  to find a trusted server. Use a matching build. A server you join can
+  see your player name and network address.
+- Host Server installs separately. Select it again to start hosting.
+  This PC only is the default. Home network has no password. Anyone who
+  can reach the server can join. Use F8 to find Legends. Stop hosting
+  with Ctrl+C in the server console. No router changes are requested.
+- The client and server downloads are about 14 MB and 10 MB.
+  https://github.com/traidy2222/FasterMP/releases/tag/p11.201
 
 Upgrading from Legend 1.6.1 through 1.6.6? Close the game. Select VODKA and
 Install. Choose Yes to copy your saves, settings and bindings from the

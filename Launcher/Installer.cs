@@ -44,7 +44,7 @@ internal static class RuntimeSetup {
                !trustedHost)
                 throw new InvalidDataException("Unexpected download location.");
             var request=(HttpWebRequest)WebRequest.Create(uri);
-            request.UserAgent="Legend-Launcher/1.6.7";request.Timeout=60000;request.ReadWriteTimeout=90000;
+            request.UserAgent="Legend-Launcher/1.6.8";request.Timeout=60000;request.ReadWriteTimeout=90000;
             request.AllowAutoRedirect=false;
             using(token.Register(request.Abort))
             using(var response=(HttpWebResponse)request.GetResponse()){
@@ -203,10 +203,10 @@ internal sealed partial class LauncherScreen {
     }
     partial void RefreshInstaller(){
         var btn=Get<Button>("InstallButton");
-        btn.Visibility=config.RuntimePresent?Visibility.Collapsed:Visibility.Visible;
+        btn.Visibility=config.RuntimePresent&&!fasterInstalling?Visibility.Collapsed:Visibility.Visible;
         btn.IsEnabled=download!=null || (!isBusy&&!verifying);
         btn.Content=download!=null?"Cancel":"Install";
-        if(!config.RuntimePresent){
+        if(!config.RuntimePresent && !fasterInstalling){
             Get<TextBlock>("PlayLabel").Text=download!=null?"Installing…":"Install "+config.ShortName;
             System.Windows.Automation.AutomationProperties.SetName(Get<Button>("PlayButton"),Get<TextBlock>("PlayLabel").Text);
         }

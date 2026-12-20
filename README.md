@@ -1,10 +1,22 @@
-# Legend Launcher 1.6.7
+# Legend Launcher 1.6.8
 
-[**Download Legend 1.6.7 for Windows x64**](https://github.com/yuniskh/legend-launcher/releases/download/v1.6.7/Legend-Launcher-win-x64.zip) · [SHA-256 checksum](https://github.com/yuniskh/legend-launcher/releases/download/v1.6.7/SHA256SUMS.txt) · [Source ZIP](https://github.com/yuniskh/legend-launcher/archive/refs/tags/v1.6.7.zip)
+[**Download Legend 1.6.8 for Windows x64**](https://github.com/yuniskh/legend-launcher/releases/download/v1.6.8/Legend-Launcher-win-x64.zip) · [SHA-256 checksum](https://github.com/yuniskh/legend-launcher/releases/download/v1.6.8/SHA256SUMS.txt) · [Source ZIP](https://github.com/yuniskh/legend-launcher/archive/refs/tags/v1.6.8.zip)
 
 ## What's new
 
-Legend installs [VODKA 0.8.1](https://github.com/skuza-oss/vodka/releases/tag/v0.8.1), including the [0.8.0 rendering and memory updates](https://github.com/skuza-oss/vodka/releases/tag/v0.8.0). VODKA now offers a **120 FPS cap** under **Settings → Performance**. Your current cap stays selected. F9 shows the performance overlay. LARP City stays at 1.3.1.
+**Story Mode**, **Multiplayer** and **Host Server** are now available under VODKA. Multiplayer and hosting are optional. Legend downloads their files directly from [FasterMP p11.201, build 196](https://github.com/traidy2222/FasterMP/releases/tag/p11.201) after you confirm. The launcher checks the download hashes before installing.
+
+**Already on 1.6.7?** Close the game and extract the new ZIP to a fresh folder. Legend reuses your selected VODKA 0.8.1 installation and keeps LARP City 1.3.1 available. Your graphics choices stay in place.
+
+### Playing together
+
+1. Set up VODKA and choose your game folder. Use **Story Mode** for your usual progress with native mods disabled.
+2. Select **Multiplayer** and confirm the optional installation. Legend copies the checked renderer components, graphics and controls into a fresh profile with its own saves and cache. It leaves story saves in place. Select **Multiplayer** again when you want to play. Press **F8** for the [server browser](https://github.com/traidy2222/FasterMP/blob/p11.201/docs/players/getting-started.md) and select **Free Roam**.
+3. To host, select **Host Server** and confirm setup. Select it again, choose **This PC only** or a trusted **Home network**, then **Start server**. Join **Legends** from F8. Stop the server with Ctrl+C in its console. Hosting leaves the game closed.
+
+**Privacy and compatibility.** FasterMP runs third-party native code. Separate folders prevent ordinary save mixing, but they do not sandbox the mod. Back up your profile before trying it. Read [FasterMP’s privacy notes](https://github.com/traidy2222/FasterMP/blob/p11.201/docs/players/privacy.md) before joining. Hosts can see your address and player name. Legend starts with autojoin, automatic mod replacement and automatic crash reports disabled. Use matching builds. Online servers can require a different version.
+
+The optional client download is about 14 MB and the server about 10 MB. Use a complete Legend-installed VODKA runtime for the verified graphics components. Each multiplayer launch copies current VODKA graphics settings into its own profile. Controls are copied once. The host defaults to loopback, uses UDP 30120 for up to eight players and requests no router port forwarding. Home network mode is unlisted and has no password. Anyone who can reach it may join. Windows Firewall may prompt before allowing LAN access.
 
 **Upgrading from Legend 1.6.1 through 1.6.6?** Close the game, extract the ZIP to a new folder and select **VODKA → Install**. Choose **Yes** to copy saves, settings and bindings from the newest supported profile (0.7.7, 0.7.6, 0.7.5, 0.7.3, 0.7.1 or 0.7.0). Choose **No** to start fresh.
 
@@ -25,13 +37,13 @@ Across 74 minutes and 41 seconds with VODKA, the renderer produced a new game fr
 
 1. Extract the ZIP and open **Legends Launcher.exe** on Windows x64 with .NET Framework 4.8.
 2. Pick **VODKA** or **LARP City**. Choose **Install** to fetch that version directly from its publishers, or **Choose folder** to use an existing 0.8.1 or LARP City 1.3.1 setup.
-3. Select your existing game folder, review **Settings** and click **Check files**. Select **Play** when ready.
+3. Select your existing game folder, review **Settings** and click **Check files**. Choose **Story Mode** or **Play LARP City** when ready.
 
 Close the running session before switching. Each runtime keeps its own saves, settings and pipeline cache. Choose your existing runtime folder to keep using your progress. VODKA is the default when the launcher opens.
 
 ### First time using VODKA
 
-Legend checks for the Microsoft Visual C++ v14 x64 runtime after installing VODKA and when you select **Check files** or **Play**. If the required files are present, Legend skips the download.
+Legend checks for the Microsoft Visual C++ v14 x64 runtime after installing VODKA and when you select **Check files** or a play button. If the required files are present, Legend skips the download.
 
 If you need the runtime, Legend asks for permission to download the installer from Microsoft. It verifies the file against a fixed SHA-256 checksum and checks Microsoft's digital signature before running it. Windows may ask for administrator approval. Legend checks again before play and never restarts Windows automatically. If the installer requires a restart, save your work, restart Windows and select **Check files** again.
 
@@ -69,6 +81,6 @@ Each range spans the results of individual runs. These were mixed sessions with 
 
 The offline test checks the packaged application without starting either runtime. The [setup integration test](Launcher/Test-Setup.ps1) downloads both runtimes into a temporary test directory if run without a cache.
 
-The checksum on the [1.6.7 release](https://github.com/yuniskh/legend-launcher/releases/tag/v1.6.7) covers **Legend-Launcher-win-x64.zip**. GitHub generates the source ZIP and tar.gz from the same `v1.6.7` tag.
+The checksum on the [1.6.8 release](https://github.com/yuniskh/legend-launcher/releases/tag/v1.6.8) covers **Legend-Launcher-win-x64.zip**. GitHub generates the source ZIP and tar.gz from the same `v1.6.8` tag.
 
 Legend Launcher by [@yuniskh](https://github.com/yuniskh) · [MIT license](LICENSE)

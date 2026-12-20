@@ -71,7 +71,7 @@ internal sealed partial class LauncherScreen
             filters.Add(label,b);Get<WrapPanel>("Filters").Children.Add(b);
         }
         Window.PreviewKeyDown+=delegate(object sender,KeyEventArgs e){
-            if((Keyboard.Modifiers & ModifierKeys.Control)==0)return;
+            if(!Get<Grid>("Shell").IsEnabled||(Keyboard.Modifiers & ModifierKeys.Control)==0)return;
             if(e.Key==Key.F && this.config.RuntimePresent){ShowPage(true);Get<TextBox>("SearchBox").Focus();Get<TextBox>("SearchBox").SelectAll();e.Handled=true;}
             if(e.Key==Key.S){if(edits.Count>0)Apply();e.Handled=true;}
         };
@@ -88,6 +88,7 @@ internal sealed partial class LauncherScreen
             }catch(Exception e){Notice(e.Message,true);}
         };
         ConfigureInstaller();
+        WireMultiplayer();
         ShowPage(false);
     }
     partial void ConfigureInstaller();
@@ -164,7 +165,8 @@ internal sealed partial class LauncherScreen
         string folderName=String.IsNullOrWhiteSpace(folder)?"":Path.GetFileName(folder.TrimEnd(Path.DirectorySeparatorChar,Path.AltDirectorySeparatorChar));
         Get<TextBlock>("FolderPath").Text=String.IsNullOrWhiteSpace(folder)?"Choose your installed game folder":String.IsNullOrEmpty(folderName)?folder:folderName;
         Get<TextBlock>("FolderPath").ToolTip=folder;
-        Get<TextBlock>("PlayLabel").Text=isBusy?"Game running":!installed?"Choose "+config.ShortName:!ready?"Choose game folder":changed?"Apply and play":"Play "+config.ShortName;
+        Get<TextBlock>("PlayLabel").Text=isBusy?"Game running":!installed?"Choose "+config.ShortName:!ready?"Choose game folder":changed?"Apply and play":config.Vodka?"Story Mode":"Play LARP City";
+        PaintMultiplayer(ready,changed);
         AutomationProperties.SetName(Get<Button>("PlayButton"),Get<TextBlock>("PlayLabel").Text);
         Get<Button>("PlayButton").IsEnabled=!isBusy&&!verifying;Get<Button>("FolderButton").IsEnabled=!isBusy&&!verifying;
         Get<Button>("ApplyButton").IsEnabled=installed&&changed&&!verifying&&!isBusy;
@@ -209,6 +211,7 @@ internal sealed partial class LauncherScreen
             string failure=null;
             try{
                 config.ValidateGame();
+                config.CheckFaster();
             }catch(Exception e){failure=e.Message;}
             ui.BeginInvoke(new Action(delegate{verifying=false;Notice(failure??config.ShortName+" executable matched. Required files found.",failure!=null);}));
         });
@@ -220,7 +223,7 @@ internal sealed partial class LauncherScreen
             if(!VisualCppReady())return;
             if(!config.GamePresent()){PickGame();return;}
             if(edits.Count>0&&!Apply())return;
-            config.StartGame();closingToPlay=true;Window.Close();
+            config.StartGame();if(LegendsLauncher.CanLaunch){closingToPlay=true;Window.Close();}
         }catch(Exception e){Notice(e.Message,true);}
     }
     void Closing(object sender,CancelEventArgs e){

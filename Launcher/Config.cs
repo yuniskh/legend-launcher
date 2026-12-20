@@ -251,11 +251,14 @@ internal sealed partial class LauncherConfig
         if(!GamePresent())throw new InvalidOperationException("Choose the game folder on the Home screen.");
         ValidateRuntime();
     }
-    internal void StartGame(){
+    internal void StartGame(){StartSession(false);}
+    internal void StartSession(bool multiplayer){
         using(LegendsLauncher.LockInstallation(Home)){
             if(GameBusy())throw new InvalidOperationException("The game is already running.");
             VerifyBase();Recover();ValidateGame();EnsureFolders();
-            using(var p=Process.Start(LaunchCommand())){
+            var plan=multiplayer?MultiplayerPlan():LaunchCommand();
+            if(!LegendsLauncher.CanLaunch){CheckedPlan=plan;return;}
+            using(var p=Process.Start(plan)){
                 if(p==null)throw new InvalidOperationException("Windows could not start "+RuntimeName+".");
             }
         }

@@ -87,9 +87,9 @@ function Test-LegendArchive {
     & (Join-Path $root 'tools/Test-Prerequisites.ps1') -Assembly $asm -TestRoot $stage
     $resources = @{
         'choices.tsv'='choices.tsv'; 'larp-choices.tsv'='larp-choices.tsv'
-        'launcher.xaml'='Launcher.xaml'; 'cover.png'='harbor.png'; 'packages.tsv'='packages.tsv'
+        'launcher.xaml'='Launcher.xaml'; 'cover.png'='harbor.png'; 'packages.tsv'='packages.tsv'; 'faster.tsv'='faster.tsv'
     }
-    Confirm-Legend (!(Compare-Object @($resources.Keys) $asm.GetManifestResourceNames() -CaseSensitive)) 'only five intended embedded resources'
+    Confirm-Legend (!(Compare-Object @($resources.Keys) $asm.GetManifestResourceNames() -CaseSensitive)) 'only six intended embedded resources'
     foreach ($key in $resources.Keys) {
         $source = Join-Path $root ('Launcher/' + $resources[$key])
         if ((Get-LegendDigest $asm.GetManifestResourceStream($key)) -cne (Get-LegendDigest ([IO.File]::OpenRead($source)))) { throw "Unexpected resource content for $key." }
@@ -118,12 +118,20 @@ function Test-LegendArchive {
     $screen = $screenType.GetConstructors($fi)[0].Invoke([object[]]@($config.PSObject.BaseObject))
     $window = $screenType.GetField('Window',$fi).GetValue($screen)
     Confirm-Legend ($window.FindName('PlayLabel').Text -ceq 'Install VODKA') 'VODKA is the clean default'
+    Confirm-Legend (!$asm.GetType('LegendsLauncher').GetProperty('CanLaunch',[Reflection.BindingFlags]'Static,NonPublic').GetValue($null,$null)) 'no launches in the test harness'
+    foreach ($button in 'MultiButton','HostButton') {
+        Confirm-Legend ($window.FindName($button).Visibility -eq 'Visible') "VODKA offers $button"
+    }
+    $pins = [IO.File]::ReadAllLines((Join-Path $root 'Launcher/faster.tsv'))
+    Confirm-Legend ($pins.Count -eq 86 -and !($pins -cnotmatch '^(client|host)	[^:\\	]+	[A-F0-9]{64}$')) 'pinned FasterMP file list'
     foreach ($item in 'VODKA','LARP City','VODKA') {
         $name = if ($item -eq 'VODKA') { 'VodkaButton' } else { 'LarpButton' }
         if ($window.FindName('PlayLabel').Text -cne "Install $item") {
             $button = $window.FindName($name)
             $button.RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Button]::ClickEvent,$button))
         }
+        $expected = if ($item -eq 'VODKA') { 'Visible' } else { 'Collapsed' }
+        Confirm-Legend ($window.FindName('MultiButton').Visibility -eq $expected -and $window.FindName('HostButton').Visibility -eq $expected) "multiplayer controls scoped to VODKA for $item"
         Confirm-Legend (!$window.IsVisible -and $window.FindName('PlayLabel').Text -ceq "Install $item" -and $window.FindName('InstallButton').Visibility -eq 'Visible') "clean setup selector for $item"
     }
     foreach ($vodka in $true,$false) {

@@ -136,6 +136,7 @@ internal sealed partial class LauncherConfig {
         }
     }
     internal void VerifyBase(){
+        SeparateStory();
         RequireFile(Executable(Vodka),Vodka?VodkaHash:
             "8E0461E4868939D031B71E47AA9490D1A5B1C22535F41941280DB9664EA2DA96");
         if(File.Exists(Path.Combine(Root,Executable(!Vodka))))throw new InvalidDataException("Keep the two runtimes in separate folders for independent settings and saves.");
@@ -175,7 +176,7 @@ internal sealed partial class LauncherConfig {
             WorkingDirectory=Root,UseShellExecute=false,CreateNoWindow=true
         };
         var env=p.EnvironmentVariables;
-        foreach(string k in env.Keys.Cast<string>().Where(k=>k.StartsWith("LARP_",StringComparison.OrdinalIgnoreCase)).ToArray())env.Remove(k);
+        StripModeVariables(p);
         env["LARP_DATA_DIR"]=Path.Combine(Root,"data");
         env["LARP_CACHE_DIR"]=Path.Combine(Root,"cache");
         env["LARP_SHADER_REPLACE"]=Path.Combine(Bin,"shader-replace");
