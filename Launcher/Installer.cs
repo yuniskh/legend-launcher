@@ -32,23 +32,32 @@ internal static class RuntimeSetup {
         Directory.CreateDirectory(Path.GetDirectoryName(file));
         return file;
     }
+    // The pinned Windows package is served directly. Do not extend this
+    // exception to arbitrary paths, other packages or redirect targets.
+    const string LarpFull="https://git.larpcity.xyz/larpcity/larp/releases/download/v1.3.1/larp-v1.3.1-windows-FULL.zip";
+    const long LarpBytes=133940605;
+    internal static bool TrustedDownload(string original,Uri uri,bool microsoft){
+        if(uri.Scheme!="https" || !uri.IsDefaultPort || uri.UserInfo.Length!=0)return false;
+        if(microsoft)return uri.Host=="download.visualstudio.microsoft.com";
+        if(original==LarpFull || uri.Host=="git.larpcity.xyz")
+            return original==LarpFull && uri.OriginalString==LarpFull;
+        return new[]{"github.com","release-assets.githubusercontent.com","objects.githubusercontent.com",
+                     "raw.githubusercontent.com","api.nuget.org","globalcdn.nuget.org"}.Contains(uri.Host);
+    }
     internal static void Fetch(string url,string target,CancellationToken token,bool microsoft=false){
         var uri=new Uri(url);
-        long limit=microsoft?32L*1024*1024:MaxSize;
+        long limit=microsoft?32L*1024*1024:(url==LarpFull?LarpBytes:MaxSize);
         for(int attempt=0;attempt<6;attempt++){
             token.ThrowIfCancellationRequested();
-            bool trustedHost=microsoft?uri.Host=="download.visualstudio.microsoft.com":
-                new[]{"github.com","release-assets.githubusercontent.com","objects.githubusercontent.com",
-                      "raw.githubusercontent.com","api.nuget.org","globalcdn.nuget.org"}.Contains(uri.Host);
-            if(uri.Scheme!="https"||!uri.IsDefaultPort||uri.UserInfo.Length!=0||
-               !trustedHost)
+            if(!TrustedDownload(url,uri,microsoft))
                 throw new InvalidDataException("Unexpected download location.");
             var request=(HttpWebRequest)WebRequest.Create(uri);
-            request.UserAgent="Legend-Launcher/1.6.8";request.Timeout=60000;request.ReadWriteTimeout=90000;
+            request.UserAgent="Legend-Launcher/1.6.9";request.Timeout=60000;request.ReadWriteTimeout=90000;
             request.AllowAutoRedirect=false;
             using(token.Register(request.Abort))
             using(var response=(HttpWebResponse)request.GetResponse()){
                 if((int)response.StatusCode>=300 && (int)response.StatusCode<400){
+                    if(url==LarpFull)throw new InvalidDataException("Unexpected LARP City redirect. No files installed.");
                     uri=new Uri(uri,response.Headers["Location"]);continue;
                 }
                 if(response.StatusCode!=HttpStatusCode.OK||response.ContentLength>limit)
@@ -137,6 +146,14 @@ internal static class RuntimeSetup {
     // The test harness can supply a local cache by digest. Every input, even
     // a cached one, must match the embedded pin before it is opened.
     internal static string Install(string home,bool vodka,Action<string> status,CancellationToken token,string cache=null,string previous=null){
+        return InstallCore(home,vodka,status,token,cache,previous,null);
+    }
+    internal static string InstallLarpZip(string home,string archive,Action<string> status,CancellationToken token){
+        if(String.IsNullOrWhiteSpace(archive) || !Path.IsPathRooted(archive) || new Uri(archive).IsUnc)
+            throw new InvalidDataException("Choose a local LARP City ZIP.");
+        return InstallCore(home,false,status,token,null,null,archive);
+    }
+    static string InstallCore(string home,bool vodka,Action<string> status,CancellationToken token,string cache,string previous,string archive){
         string dest=Path.Combine(home,vodka?"VODKA-0.8.1":"Runtime");
         if(Directory.Exists(dest)||File.Exists(dest))throw new IOException("Existing folder preserved. Choose the runtime folder or move your old installation first.");
         string stage=Path.Combine(home,"setup-"+Guid.NewGuid().ToString("N").Substring(0,16));
@@ -161,10 +178,19 @@ internal static class RuntimeSetup {
                             entry.ExtractToFile(file,false);Verify(file,digest);
                         }
                     }else{
-                        if(status!=null)status("Downloading and verifying "+key+"…");
+                        if(!vodka && src!=LarpFull)throw new InvalidDataException("Unexpected LARP City package.");
+                        if(status!=null)status(archive==null?"Downloading and verifying "+key+"…":"Checking LARP City ZIP…");
                         string file=Path.Combine(stage,digest);
-                        if(cache==null)Fetch(src,file,token);
+                        if(archive!=null){
+                            PlainPath(archive);
+                            using(var input=new FileStream(archive,FileMode.Open,FileAccess.Read,FileShare.Read)){
+                                if(input.Length!=LarpBytes)throw new InvalidDataException("Select the original LARP City 1.3.1 Windows NVIDIA FULL ZIP.");
+                                using(var output=new FileStream(file,FileMode.CreateNew,FileAccess.Write,FileShare.None))
+                                    input.CopyTo(output);
+                            }
+                        }else if(cache==null)Fetch(src,file,token);
                         else File.Copy(Path.Combine(cache,digest),file,false);
+                        token.ThrowIfCancellationRequested();
                         Verify(file,digest);
                         if(kind=="runtime")ExtractRuntime(file,root,vodka,token);
                         else if(kind=="direct")File.Move(file,Child(root,parts[4]));
@@ -199,9 +225,13 @@ internal static class RuntimeSetup {
 internal sealed partial class LauncherScreen {
     CancellationTokenSource download;
     partial void ConfigureInstaller(){
+        Get<Button>("LarpZipButton").Click+=delegate{InstallSelected(true);};
         Get<Button>("InstallButton").Click+=delegate{InstallSelected();};
     }
     partial void RefreshInstaller(){
+        var local=Get<Button>("LarpZipButton");
+        local.Visibility=!config.Vodka&&!config.RuntimePresent?Visibility.Visible:Visibility.Collapsed;
+        local.IsEnabled=!isBusy&&!verifying&&download==null;
         var btn=Get<Button>("InstallButton");
         btn.Visibility=config.RuntimePresent&&!fasterInstalling?Visibility.Collapsed:Visibility.Visible;
         btn.IsEnabled=download!=null || (!isBusy&&!verifying);
@@ -211,13 +241,25 @@ internal sealed partial class LauncherScreen {
             System.Windows.Automation.AutomationProperties.SetName(Get<Button>("PlayButton"),Get<TextBlock>("PlayLabel").Text);
         }
     }
-    void InstallSelected(){
+    void InstallSelected(bool fromZip=false){
         if(download!=null){download.Cancel();return;}
         if(isBusy||verifying||config.RuntimePresent)return;
         if(edits.Count!=0){Notice("Apply or discard your edits first.",true);return;}
         bool vodka=config.Vodka;
+        string archive=null;
+        if(fromZip){
+            if(vodka)return;
+            var picker=new Microsoft.Win32.OpenFileDialog{
+                Title="Install LARP City 1.3.1 from the original Windows NVIDIA FULL ZIP",
+                Filter="ZIP files (*.zip)|*.zip",CheckFileExists=true,Multiselect=false
+            };
+            if(picker.ShowDialog(Window)!=true)return;
+            archive=picker.FileName;
+        }
         string blurb=vodka?"VODKA 0.8.1 and its Microsoft, SDL, NVIDIA and AMD graphics components":"LARP City 1.3.1, NVIDIA Windows package";
         string note="Download "+blurb+" from upstream publishers?\n\nLegend verifies SHA-256 hashes and installs in your local app data. Each runtime keeps separate saves. You can also choose an existing folder.\n\nOnly install software you trust.";
+        if(fromZip)note="Install LARP City 1.3.1 from this ZIP?"+Environment.NewLine+archive+
+            "\n\nLegend checks the original archive's SHA-256 before extraction. Your VODKA setup stays separate.";
         if(MessageBox.Show(Window,note,"Install "+config.ShortName,MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
         string home=config.Home;
         string previous=vodka?LauncherConfig.PreviousVodka(home):null;
@@ -235,7 +277,12 @@ internal sealed partial class LauncherScreen {
         Task.Run(delegate{
             string target=null,failure=null;
             try{
-                target=RuntimeSetup.Install(home,vodka,msg=>ui.BeginInvoke(new Action(delegate{Notice(msg,false);})),token,null,previous);
+                Action<string> report=msg=>ui.BeginInvoke(new Action(delegate{Notice(msg,false);}));
+                target=fromZip?RuntimeSetup.InstallLarpZip(home,archive,report,token):
+                    RuntimeSetup.Install(home,vodka,report,token,null,previous);
+            }catch(WebException e){
+                failure=token.IsCancellationRequested?"Installation canceled.":
+                    (vodka?e.Message:"Download unavailable. If you have the original LARP City 1.3.1 FULL archive, select Use ZIP.");
             }catch(Exception e){failure=token.IsCancellationRequested?"Installation canceled.":e.Message;}
             ui.BeginInvoke(new Action(delegate{
                 verifying=false;download.Dispose();download=null;

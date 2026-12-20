@@ -1,12 +1,18 @@
-# Legend Launcher 1.6.8
+# Legend Launcher 1.6.9
 
-[**Download Legend 1.6.8 for Windows x64**](https://github.com/yuniskh/legend-launcher/releases/download/v1.6.8/Legend-Launcher-win-x64.zip) · [SHA-256 checksum](https://github.com/yuniskh/legend-launcher/releases/download/v1.6.8/SHA256SUMS.txt) · [Source ZIP](https://github.com/yuniskh/legend-launcher/archive/refs/tags/v1.6.8.zip)
+[**Download Legend 1.6.9 for Windows x64**](https://github.com/yuniskh/legend-launcher/releases/download/v1.6.9/Legend-Launcher-win-x64.zip) · [SHA-256 checksum](https://github.com/yuniskh/legend-launcher/releases/download/v1.6.9/SHA256SUMS.txt) · [Source ZIP](https://github.com/yuniskh/legend-launcher/archive/refs/tags/v1.6.9.zip)
 
 ## What's new
 
-**Story Mode**, **Multiplayer** and **Host Server** are now available under VODKA. Multiplayer and hosting are optional. Legend downloads their files directly from [FasterMP p11.201, build 196](https://github.com/traidy2222/FasterMP/releases/tag/p11.201) after you confirm. The launcher checks the download hashes before installing.
+**LARP City 1.3.1** now uses the [publisher's download server](https://larpcity.xyz/wiki/downloads.html). Choose **LARP City → Install** to download the Windows NVIDIA package. Already have `larp-v1.3.1-windows-FULL.zip`? Select **Use ZIP** and pick the original file. Both methods verify the same SHA-256 before extraction. Update-only archives and test builds are rejected.
 
-**Already on 1.6.7?** Close the game and extract the new ZIP to a fresh folder. Legend reuses your selected VODKA 0.8.1 installation and keeps LARP City 1.3.1 available. Your graphics choices stay in place.
+**VODKA 0.8.1** stays selected on a fresh setup. Extract Legend to a fresh folder to upgrade. You can keep your existing runtime folders, settings and saves.
+
+> The 1.3.1 ZIP install passed offline tests. The test network blocked the publisher’s download server, so we could not verify a live download or obtain the 1.4 RC2 Windows package. RC2 is untested and unsupported in this release.
+
+### VODKA modes
+
+**Story Mode**, **Multiplayer** and **Host Server** are available under VODKA. Multiplayer and hosting are optional. Legend downloads their files directly from [FasterMP p11.201, build 196](https://github.com/traidy2222/FasterMP/releases/tag/p11.201) after you confirm. The launcher checks the download hashes before installing.
 
 ### Playing together
 
@@ -64,7 +70,7 @@ Each range spans the results of individual runs. These were mixed sessions with 
 
 ## Setup notes
 
-- The installer checks SHA-256 against [pinned packages](Launcher/packages.tsv) before installing. [VODKA 0.8.1](https://github.com/skuza-oss/vodka/releases/tag/v0.8.1) downloads about 508 MiB with graphics dependencies. [LARP City 1.3.1](https://github.com/larpcity/larp/releases/tag/v1.3.1) uses the NVIDIA Windows package, about 128 MiB.
+- The installer checks SHA-256 against [pinned packages](Launcher/packages.tsv) before installing. [VODKA 0.8.1](https://github.com/skuza-oss/vodka/releases/tag/v0.8.1) downloads about 508 MiB with graphics dependencies. [LARP City 1.3.1](https://git.larpcity.xyz/larpcity/larp/releases/tag/v1.3.1) uses the NVIDIA Windows package, about 128 MiB.
 - Use a standard Windows account. The launcher is unsigned. Its NVIDIA shader memory indicator is read-only. It has no built-in recorder or background uploader.
 - Automatic setup uses `%LOCALAPPDATA%\Legends Portable`. Existing folders are preserved. Each upstream project and graphics library retains its own license.
 
@@ -81,6 +87,6 @@ Each range spans the results of individual runs. These were mixed sessions with 
 
 The offline test checks the packaged application without starting either runtime. The [setup integration test](Launcher/Test-Setup.ps1) downloads both runtimes into a temporary test directory if run without a cache.
 
-The checksum on the [1.6.8 release](https://github.com/yuniskh/legend-launcher/releases/tag/v1.6.8) covers **Legend-Launcher-win-x64.zip**. GitHub generates the source ZIP and tar.gz from the same `v1.6.8` tag.
+The checksum on the [1.6.9 release](https://github.com/yuniskh/legend-launcher/releases/tag/v1.6.9) covers **Legend-Launcher-win-x64.zip**. GitHub generates the source ZIP and tar.gz from the same `v1.6.9` tag.
 
 Legend Launcher by [@yuniskh](https://github.com/yuniskh) · [MIT license](LICENSE)

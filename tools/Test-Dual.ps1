@@ -95,11 +95,31 @@ function Test-LegendArchive {
         if ((Get-LegendDigest $asm.GetManifestResourceStream($key)) -cne (Get-LegendDigest ([IO.File]::OpenRead($source)))) { throw "Unexpected resource content for $key." }
     }
     $runtimes = @()
+    $larpUrl = 'https://git.larpcity.xyz/larpcity/larp/releases/download/v1.3.1/larp-v1.3.1-windows-FULL.zip'
+    $larpHash = '646510D49837CAD8B7EFC6ADB5B48A7E1ABCAD36DA95A07BEE05CDE66E6DD7A8'
+    $allow = $asm.GetType('RuntimeSetup').GetMethod('TrustedDownload',[Reflection.BindingFlags]'Static,NonPublic')
+    Confirm-Legend ($allow.Invoke($null,@($larpUrl,[uri]$larpUrl,$false))) 'allow the exact stable LARP City URL'
+    Confirm-Legend (!$allow.Invoke($null,@($larpUrl,[uri]$larpUrl,$true))) 'separate prerequisite downloads'
+    $githubUrl = 'https://github.com/skuza-oss/vodka/releases'
+    Confirm-Legend ($allow.Invoke($null,@($githubUrl,[uri]'https://release-assets.githubusercontent.com/test',$false))) 'retain GitHub release redirects'
+    Confirm-Legend (!$allow.Invoke($null,@($githubUrl,[uri]$larpUrl,$false))) 'reject cross-package redirects'
+    Confirm-Legend (!$allow.Invoke($null,@($larpUrl,[uri]$githubUrl,$false))) 'reject LARP City redirects to other hosts'
+    foreach ($badUrl in $larpUrl.Replace('https:','http:'),$larpUrl.Replace('.xyz/','.xyz.example/'),
+            $larpUrl.Replace('.xyz/','.xyz:1234/'),$larpUrl.Replace('1.3.1','1.4-rc.2'),
+            $larpUrl.Replace('FULL','UPDATE'),($larpUrl+'?other=1'),$larpUrl.Replace('://','://user@')) {
+        if ($allow.Invoke($null,@($badUrl,[uri]$badUrl,$false))) { throw 'Unexpected LARP City location accepted.' }
+    }
+    Confirm-Legend $true 'reject altered URLs and preview builds'
+
     foreach ($line in [IO.File]::ReadAllLines((Join-Path $root 'Launcher/packages.tsv'))) {
         if (!$line) { continue }
         $parts = $line.Split([char]9)
         if ($parts[3] -cnotmatch '^[A-F0-9]{64}$') { throw 'Invalid package SHA-256.' }
         if ($parts[0] -eq 'runtime') { $runtimes += $parts[1] }
+        if ($parts[0] -ceq 'runtime' -and $parts[1] -ceq 'LARP') {
+            Confirm-Legend ($parts[2] -ceq $larpUrl -and $parts[3] -ceq $larpHash) 'stable LARP City archive and SHA-256'
+            continue
+        }
         if ($parts[0] -ne 'member' -and $parts[2] -cnotmatch '^https://(github\.com|raw\.githubusercontent\.com|api\.nuget\.org)/') { throw 'Unexpected package URL.' }
     }
     Confirm-Legend (!(Compare-Object @('LARP','VODKA') $runtimes -CaseSensitive)) 'both pinned runtime manifests'
@@ -130,6 +150,8 @@ function Test-LegendArchive {
             $button = $window.FindName($name)
             $button.RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Button]::ClickEvent,$button))
         }
+        $zipVisibility = if ($item -eq 'LARP City') { 'Visible' } else { 'Collapsed' }
+        Confirm-Legend ($window.FindName('LarpZipButton').Visibility -eq $zipVisibility) "offline ZIP availability for $item"
         $expected = if ($item -eq 'VODKA') { 'Visible' } else { 'Collapsed' }
         Confirm-Legend ($window.FindName('MultiButton').Visibility -eq $expected -and $window.FindName('HostButton').Visibility -eq $expected) "multiplayer controls scoped to VODKA for $item"
         Confirm-Legend (!$window.IsVisible -and $window.FindName('PlayLabel').Text -ceq "Install $item" -and $window.FindName('InstallButton').Visibility -eq 'Visible') "clean setup selector for $item"

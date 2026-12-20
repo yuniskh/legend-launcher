@@ -66,7 +66,25 @@ if($PreviousExe){
  Confirm-Legends ($previous -eq $legacy -and !(Invoke-LegendsMethod (New-LegendsConfig $true) get_RuntimePresent)) 'detect previous install without selecting it'
 }
 $testVodka=$install.Invoke($null,[object[]]@($homePath.PSObject.BaseObject,$true,$null,[Threading.CancellationToken]::None,$sourceCache,$previous))
-$testLarp=$install.Invoke($null,[object[]]@($homePath.PSObject.BaseObject,$false,$null,[Threading.CancellationToken]::None,$sourceCache,$null))
+if ($sourceCache -and !$PreviousExe) {
+ $zipInstaller=$asm.GetType('RuntimeSetup').GetMethod('InstallLarpZip',[Reflection.BindingFlags]'Static,NonPublic')
+ $expected='646510D49837CAD8B7EFC6ADB5B48A7E1ABCAD36DA95A07BEE05CDE66E6DD7A8'
+ $file=Join-Path $base 'sample.zip'
+ $stable=Join-Path $sourceCache $expected
+ Copy-Item -LiteralPath $stable -Destination $file
+ $writer=[IO.File]::Open($file,'Open','ReadWrite','None')
+ try{$byte=$writer.ReadByte();$writer.Position=0;$writer.WriteByte($byte -bxor 1)}finally{$writer.Dispose()}
+ $blocked=$false
+ try{$null=$zipInstaller.Invoke($null,@([string]$homePath,[string]$file,$null,[Threading.CancellationToken]::None))}
+ catch{$blocked=$_.Exception.GetBaseException().Message.Contains('SHA-256')}
+ Confirm-Legends ($blocked -and !(Test-Path "$homePath\Runtime") -and !(Get-ChildItem $homePath -Filter 'setup-*')) 'same-size corrupt LARP City ZIP rejected without leftovers'
+ $writer=[IO.File]::Open($file,'Open','Write','None')
+ try{$writer.WriteByte($byte)}finally{$writer.Dispose()}
+ $testLarp=$zipInstaller.Invoke($null,@([string]$homePath,[string]$file,$null,[Threading.CancellationToken]::None))
+ Confirm-Legends ((Get-FileHash -LiteralPath $file).Hash -ceq $expected) 'local LARP City ZIP verified and preserved'
+} else {
+ $testLarp=$install.Invoke($null,[object[]]@($homePath.PSObject.BaseObject,$false,$null,[Threading.CancellationToken]::None,$sourceCache,$null))
+}
 Confirm-Legends ((Split-Path -Leaf $testVodka) -eq 'VODKA-0.8.1') 'new VODKA version directory'
 $probe=New-LegendsConfig $true $testVodka
 $warpDll=Join-Path $testVodka 'dlss\nvngx_latewarp.dll'
@@ -168,6 +186,7 @@ foreach($v in $true,$false){
 Click-LegendsButton VodkaButton
 Confirm-Legends ($window.FindName('PlayLabel').Text -eq 'Story Mode' -and $window.FindName('StatRate').Text -eq '40 FPS' -and $window.FindName('StatResolution').Text -like '2560*1440') 'switch to VODKA isolated settings'
 Click-LegendsButton LarpButton
+Confirm-Legends ($window.FindName('LarpZipButton').Visibility -eq 'Collapsed') 'hide ZIP install for an existing LARP City setup'
 Confirm-Legends ($window.FindName('PlayLabel').Text -eq 'Play LARP City' -and $window.FindName('StatRate').Text -eq '30 FPS' -and $window.FindName('StatResolution').Text -like '1920*1080') 'switch to LARP City isolated settings'
 $vPlan=Invoke-LegendsMethod (New-LegendsConfig $true) LaunchCommand
 $lPlan=Invoke-LegendsMethod (New-LegendsConfig $false) LaunchCommand

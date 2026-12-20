@@ -1,8 +1,10 @@
-Legend Launcher 1.6.8  |  Windows x64
+Legend Launcher 1.6.9  |  Windows x64
 
-New in 1.6.8
-VODKA now offers Story Mode, Multiplayer and Host Server. If you already
-use 1.6.7, keep your VODKA 0.8.1 folder. LARP City remains separate.
+New in 1.6.9
+LARP City 1.3.1 now uses the publisher's current download address.
+If you already have larp-v1.3.1-windows-FULL.zip, select LARP City >
+Use ZIP. Legend verifies the archive before extracting. VODKA 0.8.1
+remains the default on a new setup. Existing folders stay in place.
 
 1. Extract the ZIP to a new folder. Open Legends Launcher.exe as a standard user.
 2. Choose VODKA or LARP City. Select Install for a new setup, or Choose
