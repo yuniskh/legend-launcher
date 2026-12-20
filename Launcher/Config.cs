@@ -173,7 +173,7 @@ internal sealed partial class LauncherConfig
     }
     internal string PathFor(string file) {
         if(file=="graphics")return Path.Combine(Root,@"data\7952987A\settings.ini");
-        if(file=="launcher")return Path.Combine(Home,Vodka?"launcher.ini":"larp.ini");
+        if(file=="launcher")return Path.Combine(Vodka?Home:Root,Vodka?"launcher.ini":"legend-rc2.ini");
         if(file=="options" && !Vodka)return Path.Combine(Root,"options.ini");
         throw new ArgumentException("Unknown settings file");
     }

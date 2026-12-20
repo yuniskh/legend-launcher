@@ -95,21 +95,25 @@ function Test-LegendArchive {
         if ((Get-LegendDigest $asm.GetManifestResourceStream($key)) -cne (Get-LegendDigest ([IO.File]::OpenRead($source)))) { throw "Unexpected resource content for $key." }
     }
     $runtimes = @()
-    $larpUrl = 'https://git.larpcity.xyz/larpcity/larp/releases/download/v1.3.1/larp-v1.3.1-windows-FULL.zip'
-    $larpHash = '646510D49837CAD8B7EFC6ADB5B48A7E1ABCAD36DA95A07BEE05CDE66E6DD7A8'
+    $larpUrl = 'https://git.larpcity.xyz/larpcity/larp/releases/download/v1.4-rc.2/larp-v1.4-rc.2-windows-FULL.zip'
+    $larpHash = 'B266771FCB105B33CB9BA7991FE73557FB79D28E9D4CE97E528FDFF8C3800E37'
     $allow = $asm.GetType('RuntimeSetup').GetMethod('TrustedDownload',[Reflection.BindingFlags]'Static,NonPublic')
-    Confirm-Legend ($allow.Invoke($null,@($larpUrl,[uri]$larpUrl,$false))) 'allow the exact stable LARP City URL'
+    Confirm-Legend ($allow.Invoke($null,@($larpUrl,[uri]$larpUrl,$false))) 'allow the exact pinned RC2 LARP City URL'
     Confirm-Legend (!$allow.Invoke($null,@($larpUrl,[uri]$larpUrl,$true))) 'separate prerequisite downloads'
+    $archiveUrl = 'https://lucia.st/releases/git.larpcity.xyz--larpcity--larp/v1.4-rc.2/larp-v1.4-rc.2-windows-FULL.zip'
+    Confirm-Legend ($allow.Invoke($null,@($archiveUrl,[uri]$archiveUrl,$false))) 'exact opt-in archive URL'
+    Confirm-Legend (!$allow.Invoke($null,@($larpUrl,[uri]$archiveUrl,$false))) 'never redirect to a third party'
+    Confirm-Legend (!$allow.Invoke($null,@($archiveUrl,[uri]($archiveUrl+'?other=1'),$false))) 'reject modified archive location'
     $githubUrl = 'https://github.com/skuza-oss/vodka/releases'
     Confirm-Legend ($allow.Invoke($null,@($githubUrl,[uri]'https://release-assets.githubusercontent.com/test',$false))) 'retain GitHub release redirects'
     Confirm-Legend (!$allow.Invoke($null,@($githubUrl,[uri]$larpUrl,$false))) 'reject cross-package redirects'
     Confirm-Legend (!$allow.Invoke($null,@($larpUrl,[uri]$githubUrl,$false))) 'reject LARP City redirects to other hosts'
     foreach ($badUrl in $larpUrl.Replace('https:','http:'),$larpUrl.Replace('.xyz/','.xyz.example/'),
-            $larpUrl.Replace('.xyz/','.xyz:1234/'),$larpUrl.Replace('1.3.1','1.4-rc.2'),
+            $larpUrl.Replace('.xyz/','.xyz:1234/'),$larpUrl.Replace('1.4-rc.2','1.3.1'),
             $larpUrl.Replace('FULL','UPDATE'),($larpUrl+'?other=1'),$larpUrl.Replace('://','://user@')) {
         if ($allow.Invoke($null,@($badUrl,[uri]$badUrl,$false))) { throw 'Unexpected LARP City location accepted.' }
     }
-    Confirm-Legend $true 'reject altered URLs and preview builds'
+    Confirm-Legend $true 'reject altered URLs and other builds'
 
     foreach ($line in [IO.File]::ReadAllLines((Join-Path $root 'Launcher/packages.tsv'))) {
         if (!$line) { continue }
@@ -117,7 +121,7 @@ function Test-LegendArchive {
         if ($parts[3] -cnotmatch '^[A-F0-9]{64}$') { throw 'Invalid package SHA-256.' }
         if ($parts[0] -eq 'runtime') { $runtimes += $parts[1] }
         if ($parts[0] -ceq 'runtime' -and $parts[1] -ceq 'LARP') {
-            Confirm-Legend ($parts[2] -ceq $larpUrl -and $parts[3] -ceq $larpHash) 'stable LARP City archive and SHA-256'
+            Confirm-Legend ($parts[2] -ceq $larpUrl -and $parts[3] -ceq $larpHash) 'pinned RC2 LARP City archive and SHA-256'
             continue
         }
         if ($parts[0] -ne 'member' -and $parts[2] -cnotmatch '^https://(github\.com|raw\.githubusercontent\.com|api\.nuget\.org)/') { throw 'Unexpected package URL.' }

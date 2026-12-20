@@ -1,10 +1,15 @@
-Legend Launcher 1.6.9  |  Windows x64
+Legend Launcher 1.6.10  |  Windows x64
 
-New in 1.6.9
-LARP City 1.3.1 now uses the publisher's current download address.
-If you already have larp-v1.3.1-windows-FULL.zip, select LARP City >
-Use ZIP. Legend verifies the archive before extracting. VODKA 0.8.1
-remains the default on a new setup. Existing folders stay in place.
+New in 1.6.10
+VODKA 0.8.1 is the default. LARP City now uses the 1.4 RC2 preview
+for Windows NVIDIA. Select LARP City > Install or choose Use ZIP
+and select larp-v1.4-rc.2-windows-FULL.zip. Only this full build
+is supported. The optional lucia.st archive requires confirmation
+if the publisher is unavailable. Both sources use the same SHA-256.
+
+Keep your 1.3.1 folder and back up your saves. Choose Yes to copy
+the detected profile or No for a clean setup. RC2 needs a new shader
+cache, so expect a full rebuild on its first launch.
 
 1. Extract the ZIP to a new folder. Open Legends Launcher.exe as a standard user.
 2. Choose VODKA or LARP City. Select Install for a new setup, or Choose

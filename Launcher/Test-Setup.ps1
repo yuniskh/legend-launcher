@@ -68,7 +68,7 @@ if($PreviousExe){
 $testVodka=$install.Invoke($null,[object[]]@($homePath.PSObject.BaseObject,$true,$null,[Threading.CancellationToken]::None,$sourceCache,$previous))
 if ($sourceCache -and !$PreviousExe) {
  $zipInstaller=$asm.GetType('RuntimeSetup').GetMethod('InstallLarpZip',[Reflection.BindingFlags]'Static,NonPublic')
- $expected='646510D49837CAD8B7EFC6ADB5B48A7E1ABCAD36DA95A07BEE05CDE66E6DD7A8'
+ $expected='B266771FCB105B33CB9BA7991FE73557FB79D28E9D4CE97E528FDFF8C3800E37'
  $file=Join-Path $base 'sample.zip'
  $stable=Join-Path $sourceCache $expected
  Copy-Item -LiteralPath $stable -Destination $file
@@ -77,7 +77,7 @@ if ($sourceCache -and !$PreviousExe) {
  $blocked=$false
  try{$null=$zipInstaller.Invoke($null,@([string]$homePath,[string]$file,$null,[Threading.CancellationToken]::None))}
  catch{$blocked=$_.Exception.GetBaseException().Message.Contains('SHA-256')}
- Confirm-Legends ($blocked -and !(Test-Path "$homePath\Runtime") -and !(Get-ChildItem $homePath -Filter 'setup-*')) 'same-size corrupt LARP City ZIP rejected without leftovers'
+ Confirm-Legends ($blocked -and !(Test-Path "$homePath\LARP-1.4-rc.2") -and !(Get-ChildItem $homePath -Filter 'setup-*')) 'same-size corrupt LARP City ZIP rejected without leftovers'
  $writer=[IO.File]::Open($file,'Open','Write','None')
  try{$writer.WriteByte($byte)}finally{$writer.Dispose()}
  $testLarp=$zipInstaller.Invoke($null,@([string]$homePath,[string]$file,$null,[Threading.CancellationToken]::None))

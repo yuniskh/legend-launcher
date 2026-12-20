@@ -11,7 +11,7 @@ using System.Windows.Forms;
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.8")]
 [assembly: AssemblyProduct("Legends Launcher")]
 [assembly: AssemblyDescription("Legends Launcher for VODKA 0.8.1, FasterMP and LARP City 1.3.1")]
-[assembly: AssemblyVersion("1.6.9.0")]
+[assembly: AssemblyVersion("1.6.10.0")]
 
 internal static class LegendsLauncher
 {

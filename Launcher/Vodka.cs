@@ -8,13 +8,60 @@ using System.Text.RegularExpressions;
 
 internal sealed partial class LauncherConfig {
     const string VodkaHash="F48D913F99A127C7F398F8F8F375A77FC6ED1D9192754C05B188052CDEFDA0A5";
+
+    // Relative names and file hashes from the NVIDIA Windows FULL archive.
+    // Only immutable runtime files are checked. User data and caches are separate.
+    internal const string LarpExeHash="37D4ADB13E9627A1068AED18F49B8676E58EC50B3152228C308A92DE8FA897D2";
+    static void CheckLarpTree(string folder,string prefix,bool shaders,
+            System.Collections.Generic.SortedDictionary<string,string> paths,int depth){
+        if(depth>5 || !Directory.Exists(folder) || (File.GetAttributes(folder)&FileAttributes.ReparsePoint)!=0)
+            throw new InvalidDataException("Unexpected LARP City folder. Check the RC2 installation.");
+        foreach(string item in Directory.EnumerateFileSystemEntries(folder)){
+            string leaf=Path.GetFileName(item).ToLowerInvariant();
+            var attr=File.GetAttributes(item);
+            if((attr&FileAttributes.ReparsePoint)!=0)throw new InvalidDataException("Linked files are not supported in the RC2 runtime.");
+            if((attr&FileAttributes.Directory)!=0){
+                if(shaders)CheckLarpTree(item,prefix+leaf+"/",true,paths,depth+1);
+                continue;
+            }
+            if(leaf=="desktop.ini" || leaf=="thumbs.db" || (!shaders && !leaf.EndsWith(".dll",StringComparison.Ordinal)))continue;
+            if(paths.Count>310 || paths.ContainsKey(prefix+leaf))
+                throw new InvalidDataException("Unexpected files in LARP City RC2.");
+            paths.Add(prefix+leaf,item);
+        }
+    }
+    static void VerifyLarpManifest(System.Collections.Generic.SortedDictionary<string,string> paths,int count,string expected,string error){
+        if(paths.Count!=count)throw new InvalidDataException(error);
+        using(var sha=SHA256.Create()){
+            var manifest=new StringBuilder();
+            foreach(var item in paths){
+                using(var src=File.OpenRead(item.Value))
+                    manifest.Append(item.Key).Append('|').Append(BitConverter.ToString(sha.ComputeHash(src)).Replace("-","")).Append('\n');
+            }
+            if(BitConverter.ToString(sha.ComputeHash(Encoding.UTF8.GetBytes(manifest.ToString()))).Replace("-","")!=expected)
+                throw new InvalidDataException(error);
+        }
+    }
+    internal static void VerifyLarpFiles(string root){
+        string bin=Path.Combine(root,"bin");
+        var files=new System.Collections.Generic.SortedDictionary<string,string>(StringComparer.Ordinal);
+        foreach(string dir in new[]{"","D3D12","dlss","fsr","sdl","streamline"})
+            CheckLarpTree(Path.Combine(bin,dir),dir.Length==0?"":dir.ToLowerInvariant()+"/",false,files,0);
+        VerifyLarpManifest(files,17,"214BB8DEE0C1B7CD4FBAEFAD7B5BC6E4DAC26120A9A358D35D4F5668DB57EA38",
+            "Missing or changed RC2 graphics or controller DLL. Restore the original Windows NVIDIA FULL package.");
+        files.Clear();
+        CheckLarpTree(Path.Combine(bin,"shader-replace"),"shader-replace/",true,files,0);
+        VerifyLarpManifest(files,310,"1F992FFB6E6CA4BE863C3C8A63AFA52C10F62C81E5A6813EAFD05E69EB0763F9",
+            "Missing or changed RC2 shader pack. Restore the original Windows NVIDIA FULL package.");
+    }
+
     internal readonly bool Vodka;
     internal string ShortName {get{return Vodka?"VODKA":"LARP City";}}
-    internal string RuntimeName {get{return Vodka?"VODKA 0.8.1":"LARP City 1.3.1";}}
+    internal string RuntimeName {get{return Vodka?"VODKA 0.8.1":"LARP City 1.4 RC2";}}
     internal string RuntimeExe {get{return Path.Combine(Root,Executable(Vodka));}}
     internal bool RuntimePresent {get{return File.Exists(RuntimeExe);}}
     static string Executable(bool vodka){return vodka?"vodka.exe":@"bin\larp.exe";}
-    static string Index(string home,bool vodka){return Path.Combine(home,vodka?"runtime-0.8.1.txt":"larp-runtime.txt");}
+    static string Index(string home,bool vodka){return Path.Combine(home,vodka?"runtime-0.8.1.txt":"larp-runtime-1.4-rc.2.txt");}
     string Bin {get{return Path.GetDirectoryName(RuntimeExe);}}
     string GameFolderFile {get{return Path.Combine(Home,"game-dir.txt");}}
     static string LocalPath(string path){
@@ -56,14 +103,15 @@ internal sealed partial class LauncherConfig {
             return selected;
         }
         string root=ReadLocation(Index(home,vodka));
-        if(root.Length>0 && File.Exists(Path.Combine(root,exe)))return root;
+        if(root.Length>0 && File.Exists(Path.Combine(root,exe)) && (vodka || RuntimeSetup.Digest(Path.Combine(root,exe))==LarpExeHash))return root;
         var adjacent=Path.GetDirectoryName(typeof(LegendsLauncher).Assembly.Location);
-        string leaf=vodka?"VODKA-0.8.1":"Runtime";
+        string leaf=vodka?"VODKA-0.8.1":"LARP-1.4-rc.2";
         string local=Path.GetDirectoryName(Path.GetFullPath(home));
-        string known=Path.Combine(local,vodka?@"Legends Tests\VODKA-0.8.1":@"Legends Launcher\Runtime");
+        string known=Path.Combine(local,vodka?@"Legends Tests\VODKA-0.8.1":@"Legends Launcher\LARP-1.4-rc.2");
         foreach(var p in new[]{Path.Combine(home,leaf),Path.Combine(adjacent,leaf),Path.Combine(adjacent,vodka?"Vodka":"Larp"),adjacent,known}){
             string file=Path.Combine(p,exe);
             if(!File.Exists(file))continue;
+            if(!vodka && RuntimeSetup.Digest(file)!=LarpExeHash)continue;
             // A generic portable directory can still hold an earlier version.
             if(vodka && (p==adjacent || p==Path.Combine(adjacent,"Vodka")) &&
                RuntimeSetup.Digest(file)!=VodkaHash)continue;
@@ -138,10 +186,11 @@ internal sealed partial class LauncherConfig {
     internal void VerifyBase(){
         SeparateStory();
         RequireFile(Executable(Vodka),Vodka?VodkaHash:
-            "8E0461E4868939D031B71E47AA9490D1A5B1C22535F41941280DB9664EA2DA96");
+            LarpExeHash);
         if(File.Exists(Path.Combine(Root,Executable(!Vodka))))throw new InvalidDataException("Keep the two runtimes in separate folders for independent settings and saves.");
         RequireFile(Vodka?@"D3D12\D3D12Core.dll":@"bin\D3D12\D3D12Core.dll");
         if(Vodka){RequireFile("SDL3.dll");VerifyVodkaShaders(Root);}
+        else VerifyLarpFiles(Root);
         if(!Directory.Exists(Path.Combine(Bin,"shader-replace")))throw new DirectoryNotFoundException("Missing shader-replace folder. Choose the complete runtime.");
     }
     internal void ValidateRuntime(){
@@ -182,8 +231,8 @@ internal sealed partial class LauncherConfig {
         env["LARP_SHADER_REPLACE"]=Path.Combine(Bin,"shader-replace");
         env["LARP_DLSS_PATH"]=Path.Combine(Bin,"dlss");
         env["LARP_FSR_PATH"]=Path.Combine(Bin,"fsr");
-        if(Vodka)env["LARP_STREAMLINE_DIR"]=Path.Combine(Root,"streamline");
-        else env["LARP_FRAME_RATE"]=ByKey["frame_rate"].Normalize(cfg["frame_rate"]);
+        env["LARP_STREAMLINE_DIR"]=Path.Combine(Vodka?Root:Bin,"streamline");
+        if(!Vodka)env["LARP_FRAME_RATE"]=ByKey["frame_rate"].Normalize(cfg["frame_rate"]);
         env["LARP_GAME_DIR"]=folder;
         env["LARP_NO_MODS"]="1";
         env["LARP_DS_TRIGGERS"]="1";

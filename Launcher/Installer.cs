@@ -34,30 +34,32 @@ internal static class RuntimeSetup {
     }
     // The pinned Windows package is served directly. Do not extend this
     // exception to arbitrary paths, other packages or redirect targets.
-    const string LarpFull="https://git.larpcity.xyz/larpcity/larp/releases/download/v1.3.1/larp-v1.3.1-windows-FULL.zip";
-    const long LarpBytes=133940605;
+    const string LarpFull="https://git.larpcity.xyz/larpcity/larp/releases/download/v1.4-rc.2/larp-v1.4-rc.2-windows-FULL.zip";
+    const string LarpArchive="https://lucia.st/releases/git.larpcity.xyz--larpcity--larp/v1.4-rc.2/larp-v1.4-rc.2-windows-FULL.zip";
+    const long LarpBytes=141559351;
+    static bool LarpPackage(string url){return url==LarpFull || url==LarpArchive;}
     internal static bool TrustedDownload(string original,Uri uri,bool microsoft){
         if(uri.Scheme!="https" || !uri.IsDefaultPort || uri.UserInfo.Length!=0)return false;
         if(microsoft)return uri.Host=="download.visualstudio.microsoft.com";
-        if(original==LarpFull || uri.Host=="git.larpcity.xyz")
-            return original==LarpFull && uri.OriginalString==LarpFull;
+        if(LarpPackage(original) || uri.Host=="git.larpcity.xyz" || uri.Host=="lucia.st")
+            return LarpPackage(original) && uri.OriginalString==original;
         return new[]{"github.com","release-assets.githubusercontent.com","objects.githubusercontent.com",
                      "raw.githubusercontent.com","api.nuget.org","globalcdn.nuget.org"}.Contains(uri.Host);
     }
     internal static void Fetch(string url,string target,CancellationToken token,bool microsoft=false){
         var uri=new Uri(url);
-        long limit=microsoft?32L*1024*1024:(url==LarpFull?LarpBytes:MaxSize);
+        long limit=microsoft?32L*1024*1024:(LarpPackage(url)?LarpBytes:MaxSize);
         for(int attempt=0;attempt<6;attempt++){
             token.ThrowIfCancellationRequested();
             if(!TrustedDownload(url,uri,microsoft))
                 throw new InvalidDataException("Unexpected download location.");
             var request=(HttpWebRequest)WebRequest.Create(uri);
-            request.UserAgent="Legend-Launcher/1.6.9";request.Timeout=60000;request.ReadWriteTimeout=90000;
+            request.UserAgent="Legend-Launcher/1.6.10";request.Timeout=60000;request.ReadWriteTimeout=90000;
             request.AllowAutoRedirect=false;
             using(token.Register(request.Abort))
             using(var response=(HttpWebResponse)request.GetResponse()){
                 if((int)response.StatusCode>=300 && (int)response.StatusCode<400){
-                    if(url==LarpFull)throw new InvalidDataException("Unexpected LARP City redirect. No files installed.");
+                    if(LarpPackage(url))throw new InvalidDataException("Unexpected LARP City redirect. No files installed.");
                     uri=new Uri(uri,response.Headers["Location"]);continue;
                 }
                 if(response.StatusCode!=HttpStatusCode.OK||response.ContentLength>limit)
@@ -107,20 +109,24 @@ internal static class RuntimeSetup {
         if((File.GetAttributes(path)&FileAttributes.ReparsePoint)!=0)
             throw new IOException("Linked data found. Use a local copy before importing.");
     }
-    static void CopyProfileItem(string src,string dst,CancellationToken token,int depth){
+    static void CopyProfileItem(string src,string dst,CancellationToken token,int depth,bool larp=false){
         token.ThrowIfCancellationRequested();
         PlainPath(src);
         if(Directory.Exists(src)){
             if(depth>12)throw new IOException("Unexpected save directory depth.");
             Directory.CreateDirectory(dst);
-            foreach(var child in Directory.EnumerateFileSystemEntries(src))
-                CopyProfileItem(child,Path.Combine(dst,Path.GetFileName(child)),token,depth+1);
+            foreach(var child in Directory.EnumerateFileSystemEntries(src)){
+                string name=Path.GetFileName(child);
+                if(larp && ExcludeLarpItem(name))continue;
+                CopyProfileItem(child,larp?Child(dst,name):Path.Combine(dst,name),token,depth+1,larp);
+            }
             return;
         }
         string ext=Path.GetExtension(src).ToLowerInvariant();
-        if(ext!="" && ext!=".ini" && ext!=".xml" && ext!=".sav" && ext!=".bak")return;
+        if(ext!="" && ext!=".ini" && ext!=".xml" && ext!=".sav" && ext!=".bak" && !(larp && ext==".dat"))return;
         using(var input=new FileStream(src,FileMode.Open,FileAccess.Read,FileShare.Read))
         using(var output=new FileStream(dst,FileMode.CreateNew,FileAccess.Write,FileShare.None))input.CopyTo(output);
+        if(larp)File.SetLastWriteTimeUtc(dst,File.GetLastWriteTimeUtc(src));
     }
     static void ImportProfile(string previous,string root,CancellationToken token){
         PlainPath(previous);
@@ -143,18 +149,106 @@ internal static class RuntimeSetup {
                 CopyProfileItem(src,Child(root,"data/"+item),token,0);
         }
     }
+    static bool ExcludeLarpItem(string name){
+        switch(name.ToLowerInvariant()){
+            case "telemetrycache.dat": case "cache": case "logs": case "tmp": case "temp":
+            case "scripts": case "bin": case "mods": case "shader-replace": return true;
+        }
+        return name.StartsWith(".",StringComparison.Ordinal) || name.EndsWith(".tmp",StringComparison.OrdinalIgnoreCase);
+    }
+    // The old selector is user-editable. Check each ancestor before walking
+    // into it, including the home that holds the selector itself.
+    static string LocalProfileDirectory(string path){
+        if(String.IsNullOrWhiteSpace(path) || !System.Text.RegularExpressions.Regex.IsMatch(path,@"^[A-Za-z]:[\\/]") ||
+           path.IndexOf(':',2)>=0 || path.Any(Char.IsControl))
+            throw new InvalidDataException("Choose a local profile folder.");
+        string full=Path.GetFullPath(path).TrimEnd('\\');
+        if(full.Length<=3 || new DriveInfo(full.Substring(0,3)).DriveType==DriveType.Network)
+            throw new InvalidDataException("Choose a local profile folder.");
+        string current=Path.GetPathRoot(full);
+        foreach(string part in full.Substring(current.Length).Split('\\')){
+            current=Path.Combine(current,part);
+            PlainPath(current);
+        }
+        return full;
+    }
+    static string VerifyPreviousLarp(string path){
+        string folder=LocalProfileDirectory(path);
+        PlainPath(Path.Combine(folder,"bin"));
+        string exe=Path.Combine(folder,@"bin\larp.exe");
+        PlainPath(exe);
+        Verify(exe,"8E0461E4868939D031B71E47AA9490D1A5B1C22535F41941280DB9664EA2DA96");
+        PlainPath(Path.Combine(folder,"data"));
+        PlainPath(Path.Combine(folder,@"data\7952987A"));
+        return folder;
+    }
+    internal static string PreviousLarp(string home){
+        // A missing, stale or untrusted selector must not block a clean install.
+        foreach(string name in new[]{"larp-runtime.txt","Runtime"}){
+            try{
+                string path=Path.Combine(LocalProfileDirectory(home),name);
+                if(name=="larp-runtime.txt"){
+                    PlainPath(path);
+                    if(new FileInfo(path).Length>8192)continue;
+                    path=File.ReadAllText(path).Trim();
+                }
+                return VerifyPreviousLarp(path);
+            }catch(IOException){}catch(UnauthorizedAccessException){}catch(InvalidDataException){}
+             catch(ArgumentException){}catch(NotSupportedException){}
+        }
+        return null;
+    }
+    static void ImportLarpProfile(string previous,string root,CancellationToken token){
+        token.ThrowIfCancellationRequested();
+        previous=VerifyPreviousLarp(previous);
+        root=LocalProfileDirectory(root);
+        if((root+"\\").StartsWith(previous+"\\",StringComparison.OrdinalIgnoreCase) ||
+           (previous+"\\").StartsWith(root+"\\",StringComparison.OrdinalIgnoreCase))
+            throw new InvalidDataException("Use separate folders for the old and new profiles.");
+        string data=Path.Combine(previous,"data");
+        foreach(string item in new[]{"bindings.ini","7952987A/settings.ini","7952987A/menu_style.ini",
+                                     "7952987A/saves","7952987A/storage"}){
+            string src=Path.Combine(data,item);
+            if(item.EndsWith(".ini",StringComparison.Ordinal)?File.Exists(src):Directory.Exists(src))
+                CopyProfileItem(src,Child(root,"data/"+item),token,0,true);
+        }
+        // Keep the new package's options template. Transfer only understood
+        // values, never a previous launch script or environment overrides.
+        string options=Path.Combine(previous,"options.ini");
+        if(!File.Exists(options))return;
+        PlainPath(options);
+        if(new FileInfo(options).Length>65536)throw new InvalidDataException("Unexpected LARP City options file size.");
+        string staged=Child(root,"options.ini");
+        if(File.Exists(staged))PlainPath(staged);
+        var source=new IniText(options,"");
+        var target=new IniText(staged,"");
+        var rate=new Setting{Section="",Key="frame_rate",Fallback=""};
+        var budget=new Setting{Section="",Key="stream_budget",Fallback=""};
+        string fps=source.Get(rate),mb=source.Get(budget);
+        if(fps=="30" || fps=="40" || fps=="60")target.Set(rate,fps);
+        if(Setting.Same(mb,"default") || System.Text.RegularExpressions.Regex.IsMatch(mb,@"^[1-9][0-9]{0,6}$"))
+            target.Set(budget,mb);
+        token.ThrowIfCancellationRequested();
+        File.WriteAllBytes(staged,target.Bytes());
+    }
     // The test harness can supply a local cache by digest. Every input, even
     // a cached one, must match the embedded pin before it is opened.
     internal static string Install(string home,bool vodka,Action<string> status,CancellationToken token,string cache=null,string previous=null){
         return InstallCore(home,vodka,status,token,cache,previous,null);
     }
     internal static string InstallLarpZip(string home,string archive,Action<string> status,CancellationToken token){
+        return InstallLarpFromFile(home,archive,status,token,null);
+    }
+    internal static string InstallLarpFromFile(string home,string archive,Action<string> status,CancellationToken token,string previous){
         if(String.IsNullOrWhiteSpace(archive) || !Path.IsPathRooted(archive) || new Uri(archive).IsUnc)
             throw new InvalidDataException("Choose a local LARP City ZIP.");
-        return InstallCore(home,false,status,token,null,null,archive);
+        return InstallCore(home,false,status,token,null,previous,archive);
     }
-    static string InstallCore(string home,bool vodka,Action<string> status,CancellationToken token,string cache,string previous,string archive){
-        string dest=Path.Combine(home,vodka?"VODKA-0.8.1":"Runtime");
+    internal static string InstallLarpArchive(string home,Action<string> status,CancellationToken token,string previous){
+        return InstallCore(home,false,status,token,null,previous,null,true);
+    }
+    static string InstallCore(string home,bool vodka,Action<string> status,CancellationToken token,string cache,string previous,string archive,bool useMirror=false){
+        string dest=Path.Combine(home,vodka?"VODKA-0.8.1":"LARP-1.4-rc.2");
         if(Directory.Exists(dest)||File.Exists(dest))throw new IOException("Existing folder preserved. Choose the runtime folder or move your old installation first.");
         string stage=Path.Combine(home,"setup-"+Guid.NewGuid().ToString("N").Substring(0,16));
         if(Directory.Exists(stage))throw new IOException("Setup folder already exists.");
@@ -184,11 +278,11 @@ internal static class RuntimeSetup {
                         if(archive!=null){
                             PlainPath(archive);
                             using(var input=new FileStream(archive,FileMode.Open,FileAccess.Read,FileShare.Read)){
-                                if(input.Length!=LarpBytes)throw new InvalidDataException("Select the original LARP City 1.3.1 Windows NVIDIA FULL ZIP.");
+                                if(input.Length!=LarpBytes)throw new InvalidDataException("Select the original LARP City 1.4 RC2 Windows NVIDIA FULL ZIP.");
                                 using(var output=new FileStream(file,FileMode.CreateNew,FileAccess.Write,FileShare.None))
                                     input.CopyTo(output);
                             }
-                        }else if(cache==null)Fetch(src,file,token);
+                        }else if(cache==null)Fetch(useMirror && !vodka?LarpArchive:src,file,token);
                         else File.Copy(Path.Combine(cache,digest),file,false);
                         token.ThrowIfCancellationRequested();
                         Verify(file,digest);
@@ -205,9 +299,19 @@ internal static class RuntimeSetup {
             check.VerifyBase();
             Directory.CreateDirectory(Path.Combine(root,"cache"));
             using(LegendsLauncher.LockInstallation(home)){
-                if(vodka && previous!=null){
+                if(previous!=null){
                     if(check.GameBusy())throw new IOException("Close the game before importing settings and saves.");
-                    ImportProfile(previous,root,token);
+                    if(vodka)ImportProfile(previous,root,token);
+                    else {
+                        ImportLarpProfile(previous,root,token);
+                        string oldPrefs=Path.Combine(home,"larp.ini");
+                        if(File.Exists(oldPrefs)){
+                            PlainPath(oldPrefs);
+                            if(new FileInfo(oldPrefs).Length>65536)throw new InvalidDataException("Unexpected LARP City preference size.");
+                            string console=new IniText(oldPrefs,"").Get(new Setting{Key="console_mode",Section="launcher",Fallback=""});
+                            if(console=="x" || console=="s")File.WriteAllText(Child(root,"legend-rc2.ini"),"[launcher]\r\nconsole_mode = "+console+"\r\n");
+                        }
+                    }
                 }
                 string settings=Child(root,"data/7952987A/settings.ini");
                 if(!File.Exists(settings))File.WriteAllText(settings,"[picture]\r\n");
@@ -250,24 +354,24 @@ internal sealed partial class LauncherScreen {
         if(fromZip){
             if(vodka)return;
             var picker=new Microsoft.Win32.OpenFileDialog{
-                Title="Install LARP City 1.3.1 from the original Windows NVIDIA FULL ZIP",
+                Title="Install LARP City 1.4 RC2 from the original Windows NVIDIA FULL ZIP",
                 Filter="ZIP files (*.zip)|*.zip",CheckFileExists=true,Multiselect=false
             };
             if(picker.ShowDialog(Window)!=true)return;
             archive=picker.FileName;
         }
-        string blurb=vodka?"VODKA 0.8.1 and its Microsoft, SDL, NVIDIA and AMD graphics components":"LARP City 1.3.1, NVIDIA Windows package";
+        string blurb=vodka?"VODKA 0.8.1 and its Microsoft, SDL, NVIDIA and AMD graphics components":"LARP City 1.4 RC2, NVIDIA Windows package";
         string note="Download "+blurb+" from upstream publishers?\n\nLegend verifies SHA-256 hashes and installs in your local app data. Each runtime keeps separate saves. You can also choose an existing folder.\n\nOnly install software you trust.";
-        if(fromZip)note="Install LARP City 1.3.1 from this ZIP?"+Environment.NewLine+archive+
+        if(fromZip)note="Install LARP City 1.4 RC2 from this ZIP?"+Environment.NewLine+archive+
             "\n\nLegend checks the original archive's SHA-256 before extraction. Your VODKA setup stays separate.";
         if(MessageBox.Show(Window,note,"Install "+config.ShortName,MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
         string home=config.Home;
-        string previous=vodka?LauncherConfig.PreviousVodka(home):null;
+        string previous=vodka?LauncherConfig.PreviousVodka(home):RuntimeSetup.PreviousLarp(home);
         if(previous!=null){
             var answer=MessageBox.Show(Window,
-                "Copy saves, settings and bindings from your previous VODKA installation?\n\n"+previous+
+                (vodka?"Copy saves, settings and bindings from your previous VODKA installation?":"Copy your LARP City 1.3.1 saves and settings into RC2? The new shader cache starts empty.")+"\n\n"+previous+
                 "\n\nYes copies your profile into the new folder. No starts with a clean profile. The old folder stays intact.",
-                "Upgrade to VODKA 0.8.1",MessageBoxButton.YesNoCancel,MessageBoxImage.Question,MessageBoxResult.Cancel);
+                vodka?"Upgrade to VODKA 0.8.1":"Set up LARP City 1.4 RC2",MessageBoxButton.YesNoCancel,MessageBoxImage.Question,MessageBoxResult.Cancel);
             if(answer==MessageBoxResult.Cancel)return;
             if(answer!=MessageBoxResult.Yes)previous=null;
         }
@@ -278,11 +382,25 @@ internal sealed partial class LauncherScreen {
             string target=null,failure=null;
             try{
                 Action<string> report=msg=>ui.BeginInvoke(new Action(delegate{Notice(msg,false);}));
-                target=fromZip?RuntimeSetup.InstallLarpZip(home,archive,report,token):
-                    RuntimeSetup.Install(home,vodka,report,token,null,previous);
+                try{
+                    target=fromZip?RuntimeSetup.InstallLarpFromFile(home,archive,report,token,previous):
+                        RuntimeSetup.Install(home,vodka,report,token,null,previous);
+                }catch(WebException){
+                    if(vodka || fromZip || token.IsCancellationRequested)throw;
+                    // Only offer a second source on a connection failure. Never
+                    // retry a failed integrity check or follow a redirect.
+                    bool agreed=ui.Invoke(new Func<bool>(delegate{
+                        return !token.IsCancellationRequested && MessageBox.Show(Window,
+                            "The LARP City release server is unavailable. Try the third-party archive at lucia.st?\n\nLegend will only accept the exact RC2 Windows package matching the publisher’s SHA-256. Choose No to stop and use your own ZIP instead.",
+                            "Alternate RC2 download",MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)==MessageBoxResult.Yes;
+                    }));
+                    if(!agreed)throw;
+                    token.ThrowIfCancellationRequested();
+                    target=RuntimeSetup.InstallLarpArchive(home,report,token,previous);
+                }
             }catch(WebException e){
                 failure=token.IsCancellationRequested?"Installation canceled.":
-                    (vodka?e.Message:"Download unavailable. If you have the original LARP City 1.3.1 FULL archive, select Use ZIP.");
+                    (vodka?e.Message:"Download unavailable. Use ZIP accepts the original RC2 Windows NVIDIA FULL archive.");
             }catch(Exception e){failure=token.IsCancellationRequested?"Installation canceled.":e.Message;}
             ui.BeginInvoke(new Action(delegate{
                 verifying=false;download.Dispose();download=null;
