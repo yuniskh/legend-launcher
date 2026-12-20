@@ -6,6 +6,8 @@
 
 **Test coverage**
 
-The 1.3.1 ZIP install passed offline tests. The test network blocked the publisher’s download server, so we could not verify a live download or obtain the 1.4 RC2 Windows package. RC2 is untested and unsupported in this release.
+The original 1.3.1 ZIP passed an offline install test with Legend 1.6.9. The direct download was blocked on the test network. If you already have the original ZIP, choose **LARP City → Use ZIP**.
+
+**1.4 RC2 is a separate preview.** Its Windows NVIDIA archive matched the [publisher’s SHA-256](https://git.larpcity.xyz/larpcity/larp/releases/download/v1.4-rc.2/SHA256SUMS.txt). An isolated test build passed 74 offline checks, including setup, settings and profile separation. No gameplay or FPS tests were run. Legend 1.6.9 accepts only stable 1.3.1 for LARP City.
 
 Extract **Legend-Launcher-win-x64.zip** to a fresh folder. Existing runtime folders stay in place.

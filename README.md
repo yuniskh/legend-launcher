@@ -8,7 +8,7 @@
 
 **VODKA 0.8.1** stays selected on a fresh setup. Extract Legend to a fresh folder to upgrade. You can keep your existing runtime folders, settings and saves.
 
-> The 1.3.1 ZIP install passed offline tests. The test network blocked the publisher’s download server, so we could not verify a live download or obtain the 1.4 RC2 Windows package. RC2 is untested and unsupported in this release.
+> **1.4 RC2 is a separate preview.** Legend 1.6.9 accepts only stable 1.3.1 for LARP City. [See what passed in the isolated setup test](Legend/RELEASE_NOTES.md#test-coverage).
 
 ### VODKA modes
 
