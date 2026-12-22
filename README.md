@@ -1,72 +1,53 @@
-# Legend Launcher 1.6.11
+# Legend Launcher 2.0
 
-[**Download Legend 1.6.11 for Windows x64**](https://github.com/yuniskh/legend-launcher/releases/download/v1.6.11/Legend-Launcher-win-x64.zip) · [SHA-256 checksum](https://github.com/yuniskh/legend-launcher/releases/download/v1.6.11/SHA256SUMS.txt) · [Source ZIP](https://github.com/yuniskh/legend-launcher/archive/refs/tags/v1.6.11.zip)
+A Windows launcher for programs you already have. Give each profile a name, a working folder and launch arguments. Set a favorite and Legend opens to that profile. You decide when to press **Launch**.
 
-Legend Launcher selects **VODKA 0.9.0** by default and remembers your graphics settings and installation folder. The ZIP contains only the launcher, license and setup guide. You’ll need a complete local VODKA installation.
+[**Download for Windows x64**](https://github.com/yuniskh/legend-launcher/releases/download/v2.0.0/Legend-Launcher-win-x64.zip) · [Check the SHA-256](https://github.com/yuniskh/legend-launcher/releases/download/v2.0.0/SHA256SUMS.txt) · [Release notes](https://github.com/yuniskh/legend-launcher/releases/tag/v2.0.0)
 
-## VODKA performance on the RTX 5090
+![Legend 2.0 showing the new local library on first start](Legend/Preview.png)
 
-**1440p · DLSS Quality · Reflex on · 120 FPS render cap**
+## Add your first program
 
-**VODKA 0.8.1** · Best verified 30-second samples for each mode. Full sessions include slower stretches.
+1. Extract the ZIP and open **Legends Launcher.exe** as a standard Windows user.
+2. Select **Add program** and pick a trusted local `.exe`. Use the program's own launcher if it needs one.
+3. Name your profile. Leave **Start in** blank to use the program folder. Add launch arguments only if the program needs them.
+4. Choose **Save profile**. **Check files** verifies the program and working folder without starting anything. It cannot tell whether a program is safe.
+5. Select **Launch** when you're ready. Add another profile for a different set of arguments or use **Set default** to change the startup selection.
 
-| DLSS Frame Generation | Rendered FPS (real) | Displayed FPS | Mean frame interval |
-| :--- | ---: | ---: | ---: |
-| 2× | **61.64** | 123.28 | 16.22 ms |
-| 4× | 51.70 | **206.79** | 19.34 ms |
+## Control settings from Legend
 
-**Rendered FPS** counts frames the game produced. **Displayed FPS** includes the extra frames DLSS generated. Both figures in each row come from the same 30 seconds. The two rows cover different scenes, so they don’t measure the effect of switching modes.
+Choose **Edit profile → Link INI** to connect an existing UTF-8 settings file. Legend recognizes `on/off`, `true/false` and `yes/no` switches. Review the file and options before making changes. Close the program first.
 
-**VODKA 0.9.0** passed offline setup checks. Gameplay performance is untested.
+**Apply changes** asks for confirmation and saves a dated backup beside the original before writing. If the value has changed since you opened the profile, reopen it and review the new value. **Unlink** removes the connection. **Remove profile** leaves the program and its files in place.
 
-[See the frame counts, display latency and selection method](benchmarks/README.md#vodka-081-highlights)
+## Moving from 1.x
 
-## Set up VODKA 0.9.0
+This is a fresh, independent implementation. It starts with an empty library. It does not install game runtimes, migrate saves or change older installations. If an existing setup needs a specific launch procedure, keep that setup and add its own trusted launcher as a program.
 
-Back up your saves first. The upstream VODKA and FasterMP downloads are unavailable on GitHub.
+Earlier versions offered integrations for VODKA, LARP City and FasterMP. Those projects are separate from Legend and retain their own licenses. [Legend 1.6.11](https://github.com/yuniskh/legend-launcher/releases/tag/v1.6.11) remains available for the previous workflow.
 
-1. Extract the Legend ZIP to a new folder and open **Legends Launcher.exe**.
-2. Click **Choose VODKA folder** and select your complete 0.9.0 installation containing `vodka.exe`, its graphics libraries and the `shader-replace` folder.
-3. Select your game folder separately. Review **Settings** and use **Check files** before choosing **Story Mode**.
+### Historical performance
 
-Your story progress comes from the VODKA folder you select. Selecting a different installation does not transfer your saves or settings. If you only have 0.8.1, keep using the previous launcher and its original profile.
+On an RTX 5090 at 1440p with DLSS Quality, the best verified 30-second VODKA 0.8.1 samples reached **61.64 rendered / 123.28 displayed FPS** at 2× frame generation and **51.70 rendered / 206.79 displayed FPS** at 4×. Displayed FPS includes generated frames. The scenes differed. These measurements describe the earlier runtime and cannot predict performance in Legend 2.0. VODKA 0.9.0 gameplay remains untested. [Measurement details](https://github.com/yuniskh/legend-launcher/blob/c0a6abf2c9a999e6329cb8438dc140c2366baf62/benchmarks/README.md)
 
-In **Settings**, you can adjust smooth frame pacing, texture sharpness, 16x anisotropic filtering and full-detail reflections. For uneven frame delivery, try frame pacing. Turning it off may reduce input delay. Higher reflection detail can lower FPS.
+## Privacy and requirements
 
-### Multiplayer and hosting
+- Windows x64 with .NET Framework 4.8. The executable is unsigned.
+- Profiles are local to your Windows account in `%LOCALAPPDATA%\Legend\library.json`. They can contain program paths and arguments. Keep that file and its backup private, avoid storing secrets, and never install a library file from a stranger.
+- Legend has no online service, downloader or built-in telemetry. Programs you open have their own network and privacy settings.
+- The public ZIP includes the launcher, license and quick-start guide. It contains no profiles, game content or third-party runtimes.
 
-**Multiplayer** and **Host Server** use existing Legend-managed FasterMP p11.201 installations. Each button stays disabled if its local package is missing. Legend checks files before use and keeps the client separate from Story Mode. Existing 0.8.1 clients retain their own renderer and shader checks. The client uses its own progress and copies the current story graphics preferences when starting multiplayer.
+## Build and test
 
-Back up your progress. Multiplayer runs third-party code, and servers can see your IP address and player name. Choose trusted servers. Hosting defaults to this PC only. Home network hosting uses UDP 30120 and allows anyone who can reach the server to join. This release has no live multiplayer test results.
-
-## Requirements
-
-Use Windows x64 with .NET Framework 4.8. Close any running game before switching runtimes. Each runtime keeps its own settings, saves and cache. Each upstream project and graphics library retains its own license.
-
-### Visual C++ requirement
-
-Legend checks for the Microsoft Visual C++ v14 x64 runtime when you select a VODKA folder and when you select **Check files** or a play button. If the required files are present, Legend skips the download.
-
-If you need the runtime, Legend asks for permission to download the installer from Microsoft. It verifies the file against a fixed SHA-256 checksum and checks Microsoft's digital signature before running it. Windows may ask for administrator approval. Legend checks again before play and never restarts Windows automatically. If the installer requires a restart, save your work, restart Windows and select **Check files** again.
-
-### File checks
-
-- The VODKA folder check verifies the 0.9.0 executable and 183 shader files. A complete installation also needs the matching graphics and input libraries.
-- Use a standard Windows account. The launcher is unsigned. Its NVIDIA shader memory indicator is read-only. It has no built-in recorder or background uploader.
-
-## Contribute a result
-
-[Open an issue](https://github.com/yuniskh/legend-launcher/issues/new) with your GPU, driver, CPU, RAM, runtime version, resolution, upscaler and generation setting. Describe the route and test length. Separate rendered FPS from displayed FPS and include a frame-time percentile if you can. Please keep raw logs, personal paths and saves private.
-
-[Pull requests](https://github.com/yuniskh/legend-launcher/pulls) are welcome. Build the [current source](Launcher/) on Windows x64 in PowerShell 7.2 or later with .NET Framework 4.8 and Windows PowerShell 5.1 installed.
+From the repository root in PowerShell 7.2 or later on Windows x64 with .NET Framework 4.8 and Windows PowerShell 5.1 installed, run
 
 ```powershell
-.\tools\Build-Dual.ps1
-.\tools\Test-Dual.ps1
+.\tools\Build.ps1
+.\tools\Test.ps1
 ```
 
-The offline test checks the packaged application without starting the game. The [setup integration test](Launcher/Test-Setup.ps1) requires a separate local fixture cache. No runtime or test data is included in the release.
+The build uses the Windows .NET Framework compiler and the artwork in [App](App/). The tests unpack the release, verify its checksum, exercise profiles and settings with temporary fixtures, render the interface offscreen, and launch a small test program. They never open your library or start a game.
 
-The checksum on the [1.6.11 release](https://github.com/yuniskh/legend-launcher/releases/tag/v1.6.11) covers **Legend-Launcher-win-x64.zip**. GitHub generates the source ZIP and tar.gz from the same `v1.6.11` tag.
+[Report an issue](https://github.com/yuniskh/legend-launcher/issues/new) · [Contribute a change](https://github.com/yuniskh/legend-launcher/pulls) · [MIT license](LICENSE)
 
-Legend Launcher by [@yuniskh](https://github.com/yuniskh) · [MIT license](LICENSE)
+Legend Launcher by [@yuniskh](https://github.com/yuniskh)

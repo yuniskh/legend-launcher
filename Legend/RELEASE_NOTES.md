@@ -1,11 +1,9 @@
-### VODKA 0.9.0 support for Windows
+### An independent Windows launcher
 
-**Requires a complete local VODKA 0.9.0 installation.** Extract the Legend ZIP, select **Choose VODKA folder**, then choose your game folder and run **Check files**. Your selected installation supplies the saves and settings. Back up your saves first.
+Build a local library of apps and games, keep multiple profiles for the same program and choose which one appears first. Check a profile without launching it. Link a UTF-8 INI file to change supported switches with backups.
 
-- Tune smooth frame pacing, texture sharpness, 16x filtering and full-detail reflections.
-- Keep LARP City 1.4 RC2 as a separate option.
-- Use existing Legend-managed FasterMP profiles. Unavailable installers stay disabled.
+**Upgrading from 1.x**
 
-GitHub downloads for VODKA and FasterMP are unavailable. This package contains only Legend, its license and quick start guide. If you use 0.8.1, keep your original launcher and profile.
+Extract 2.0 to a new folder. It starts with an empty library and leaves previous installations alone. Keep [1.6.11](https://github.com/yuniskh/legend-launcher/releases/tag/v1.6.11) if you need the earlier integrations. The new launcher does not install runtimes.
 
-Tested offline. Gameplay, live servers and FPS were not tested for this release.
+Requires Windows x64 and .NET Framework 4.8. The executable is unsigned. Only add programs you trust.

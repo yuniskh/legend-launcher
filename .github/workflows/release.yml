@@ -73,10 +73,10 @@ jobs:
         run: |
           $version = (Get-Content -Raw -LiteralPath 'Legend/VERSION').Trim()
           if ($env:RELEASE_TAG -cne "v$version") { throw 'Tag and Legend version must match.' }
-      - name: Build the dual-runtime launcher
-        run: ./tools/Build-Dual.ps1
+      - name: Build Legend for Windows
+        run: ./tools/Build.ps1
       - name: Test the actual download
-        run: ./tools/Test-Dual.ps1
+        run: ./tools/Test.ps1
       - name: Publish Windows x64 ZIP and checksum
         env:
           GH_TOKEN: ${{ github.token }}
@@ -110,4 +110,4 @@ jobs:
           }
           $notes = 'Legend/RELEASE_NOTES.md'
           $summary = if (Test-Path -LiteralPath $notes) { (Get-Content -Raw -LiteralPath $notes).Trim() + "`n`n" } else { '' }
-          gh release create "$env:RELEASE_TAG" dist/Legend-Launcher-win-x64.zip dist/SHA256SUMS.txt --repo "$env:GITHUB_REPOSITORY" @tagArgs --latest --title "Legend Launcher $env:RELEASE_TAG" --notes "$($summary)Extract Legend-Launcher-win-x64.zip and open Legends Launcher.exe. [Setup guide](https://github.com/$env:GITHUB_REPOSITORY/blob/$env:RELEASE_TAG/QUICKSTART.txt) · [RTX 5090 results and test conditions](https://github.com/$env:GITHUB_REPOSITORY/blob/$env:RELEASE_TAG/benchmarks/README.md)"
+          gh release create "$env:RELEASE_TAG" dist/Legend-Launcher-win-x64.zip dist/SHA256SUMS.txt --repo "$env:GITHUB_REPOSITORY" @tagArgs --latest --title "Legend Launcher $env:RELEASE_TAG" --notes "$($summary)Extract Legend-Launcher-win-x64.zip and open Legends Launcher.exe. [Setup guide](https://github.com/$env:GITHUB_REPOSITORY/blob/$env:RELEASE_TAG/QUICKSTART.txt)"

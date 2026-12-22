@@ -1,39 +1,20 @@
-Legend Launcher 1.6.11  |  Windows x64
+LEGEND LAUNCHER 2.0  /  WINDOWS x64
 
-Keep your working launcher and back up your saves first. This ZIP
-contains Legend only. GitHub downloads for VODKA and FasterMP are
-unavailable. Legend uses compatible installations already on your PC.
+1. Extract the ZIP and run Legends Launcher.exe as a standard user.
+2. Select Add program and choose a trusted local Windows .exe.
+3. Name the profile. Leave Start in blank to use the program folder.
+   Add arguments only if the program requires them.
+4. Save the profile. Check files verifies the program and folder.
+5. To connect settings, Edit profile > Link INI exposes existing on/off switches.
+   Close your program before applying changes. Legend saves a backup.
+6. Choose Launch. Use Set default to select a favorite on startup.
 
-1. Extract this ZIP to a new folder. Open Legends Launcher.exe.
-2. Select Choose VODKA folder and pick the complete 0.9.0 folder
-   containing vodka.exe, its graphics libraries and shader-replace.
-3. Choose your game folder separately. Check your graphics under
-   Settings and select Check files before starting Story Mode.
+Legend requires .NET Framework 4.8. Keep programs and their required files
+installed separately. No games, runtimes, or private profiles are bundled.
+Your local library is stored at %LOCALAPPDATA%\Legend\library.json.
+Protect that file like a shortcut. Do not load profiles from strangers.
+The contents of your existing installations are never imported automatically.
+Removing an entry leaves the original program and data in place.
 
-The selected folder supplies your progress. Selecting a folder does
-not copy saves between versions. If you have only 0.8.1, keep your
-old launcher and installation. A shader update may take time at startup.
-
-Settings include smooth frame pacing, texture sharpness, 16x filtering
-and full-detail reflections. Higher reflection detail can cost FPS.
-
-LARP City 1.4 RC2
-Select LARP City and use Install, Use ZIP with the original Windows
-NVIDIA FULL package, or choose an existing RC2 folder. If the publisher
-is unavailable, an optional archive requires confirmation. All sources
-must match the same checksum. RC2 uses separate saves and caches.
-
-Multiplayer and Host Server
-Existing Legend-managed FasterMP p11.201 clients and servers use
-separate folders. A missing package disables the corresponding button.
-Use trusted servers. Hosts can see your IP address and player name.
-Hosting defaults to this PC only. A home network host has no password.
-
-Requirements
-Use a standard Windows account and .NET Framework 4.8. Legend checks
-Microsoft Visual C++ v14 x64 for VODKA. When needed it asks before
-downloading the Microsoft installer and checks its hash and signature.
-The public launcher is unsigned. It has no performance recorder and
-does not change NVIDIA driver settings.
-
+Source and issues
 https://github.com/yuniskh/legend-launcher
