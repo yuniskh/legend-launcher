@@ -1,5 +1,8 @@
 ﻿param([string]$Cache,[string]$PreviousExe)
 $ErrorActionPreference='Stop'
+if([string]::IsNullOrWhiteSpace($Cache)){throw 'Pass -Cache with the verified local test packages. VODKA setup is local only.'}
+$sourceCache=(Resolve-Path -LiteralPath $Cache).ProviderPath
+if(!(Test-Path -LiteralPath $sourceCache -PathType Container)){throw 'The test cache must be a folder.'}
 $base=Join-Path ([IO.Path]::GetTempPath()) ('Legend-'+[guid]::NewGuid().ToString('N').Substring(0,16))
 $homePath=Join-Path $base 'Profile'
 $testGame=Join-Path $base 'Test title'
@@ -33,24 +36,24 @@ function Click-LegendsButton([string]$name){
  $button=$window.FindName($name)
  $button.RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Button]::ClickEvent,$button))
 }
-Confirm-Legends ($window.FindName('PlayLabel').Text -eq 'Install VODKA') 'default to VODKA'
+Confirm-Legends ($window.FindName('PlayLabel').Text -eq 'Choose VODKA folder' -and $window.FindName('InstallButton').Visibility -eq 'Collapsed' -and $window.FindName('RuntimeButton').IsEnabled) 'default to local VODKA folder'
 Click-LegendsButton LarpButton
 Confirm-Legends ($window.FindName('PlayLabel').Text -eq 'Install LARP City') 'empty LARP route'
 Click-LegendsButton VodkaButton
 $install=$asm.GetType('RuntimeSetup').GetMethod('Install',[Reflection.BindingFlags]'Static,NonPublic')
-$sourceCache=if($Cache){(Resolve-Path -LiteralPath $Cache).ProviderPath}else{$null}
 $previous=$null
 if($PreviousExe){
  # Use only a verified binary and synthetic data. Never read a player's profile.
  $priorHash=(Get-FileHash -LiteralPath $PreviousExe -Algorithm SHA256).Hash
  switch($priorHash){
+  'F48D913F99A127C7F398F8F8F375A77FC6ED1D9192754C05B188052CDEFDA0A5' { $priorVersion='0.8.1';$selector='runtime-0.8.1.txt' }
   '185F9C0A669D08FD0C0A15D0C1CEE5BC3661D1EEAE5AAADB870FB01C43A14185' { $priorVersion='0.7.7';$selector='runtime-0.7.7.txt' }
   'A9E9DE63B5BA54604B1FAD86ADB5F776DAC4CED64834AC7D458F73F0EDE126BE' { $priorVersion='0.7.6';$selector='runtime-0.7.6.txt' }
   '515E2AF1BBC04FD883DA3E09D1CADDBEEA08D98D00512F2847443D778A55262D' { $priorVersion='0.7.5';$selector='runtime-0.7.5.txt' }
   'B5D150E3F97633A6B64A05BA97E9824BAB82CC91BC17BD7743F9A9AC42DFCDCB' { $priorVersion='0.7.3';$selector='runtime-0.7.3.txt' }
   'BEEED5C182CEB16B501BD7661A7FD0D35A83AB5BC13F46F888CE18E9DFB32D6F' { $priorVersion='0.7.1';$selector='runtime-0.7.1.txt' }
   'F2B06D8BCC588EC130666E1B19244B726EBD2D172A4820AAA7F4288450E1C41D' { $priorVersion='0.7.0';$selector='runtime.txt' }
-  default { throw 'Expected a verified 0.7.7, 0.7.6, 0.7.5, 0.7.3, 0.7.1 or 0.7.0 fixture.' }
+  default { throw 'Expected a verified 0.8.1, 0.7.7, 0.7.6, 0.7.5, 0.7.3, 0.7.1 or 0.7.0 fixture.' }
  }
  $legacy=Join-Path $base ('Custom setup '+$priorVersion)
  $legacyData=Join-Path $legacy 'data'
@@ -61,11 +64,53 @@ if($PreviousExe){
  [IO.File]::WriteAllText((Join-Path $legacyData '7952987A\settings.ini'),"[picture]`r`nresolution = 1920x1080`r`n")
  [IO.File]::WriteAllText((Join-Path $legacyData 'bindings.ini'),'fixture')
  [IO.File]::WriteAllText($story,'synthetic progress')
+ $writeTime=[datetime]::new(2026,1,15,9,30,0,[DateTimeKind]::Utc)
+ [IO.File]::SetLastWriteTimeUtc($story,$writeTime)
+ $storage=Join-Path $legacyData '7952987A\storage'
+ [void][IO.Directory]::CreateDirectory($storage)
+ [IO.File]::WriteAllText("$storage\progress.dat",'synthetic metadata')
+ [IO.File]::WriteAllText("$storage\telemetrycache.dat",'ignore this')
+ [IO.File]::WriteAllText((Join-Path $legacyData '7952987A\menu_style.ini'),'synthetic menu style')
  [IO.File]::WriteAllText(($story+'.dll'),'not a library')
+ [void][IO.Directory]::CreateDirectory("$legacy\cache\shaders\ab")
+ [void][IO.Directory]::CreateDirectory("$legacy\cache\images")
+ [IO.File]::WriteAllText("$legacy\cache\images\blocked.dll",'synthetic image')
+ [IO.File]::WriteAllText("$legacy\cache\shaders\ab\ignored.txt",'synthetic text')
+ $shaderEntry='cache\shaders\ab\'+('c'*62)
+ $oldEntry='cache\shaders\ab\'+('d'*62)
+ # Header-only data exercises the importer. No renderer should run this fixture.
+ $sampleBytes=[byte[]]::new(96)
+ [Text.Encoding]::ASCII.GetBytes('VSH5').CopyTo($sampleBytes,0)
+ $sampleBytes[4]=5;$sampleBytes[8]=32
+ [Text.Encoding]::ASCII.GetBytes('DXBC').CopyTo($sampleBytes,12)
+ [IO.File]::WriteAllBytes("$legacy\$shaderEntry",$sampleBytes)
+ $sampleBytes[3]=49
+ [IO.File]::WriteAllBytes("$legacy\$oldEntry",$sampleBytes)
  $previous=$ct.GetMethod('PreviousVodka',[Reflection.BindingFlags]'Static,NonPublic').Invoke($null,@($homePath.PSObject.BaseObject))
  Confirm-Legends ($previous -eq $legacy -and !(Invoke-LegendsMethod (New-LegendsConfig $true) get_RuntimePresent)) 'detect previous install without selecting it'
 }
-$testVodka=$install.Invoke($null,[object[]]@($homePath.PSObject.BaseObject,$true,$null,[Threading.CancellationToken]::None,$sourceCache,$previous))
+$withCache=$PreviousExe -and $priorVersion -eq '0.8.1'
+if($PreviousExe){
+ $offer=$asm.GetType('RuntimeSetup').GetMethod('OfferShaders',[Reflection.BindingFlags]'Static,NonPublic')
+ Confirm-Legends ($offer.Invoke($null,@([string]$previous)) -eq $withCache) 'offer shader import only for a verified 0.8.1 profile'
+}
+if($withCache){
+ $upgrade=$asm.GetType('RuntimeSetup').GetMethod('InstallVodkaWithShaders',[Reflection.BindingFlags]'Static,NonPublic')
+ $script:didCopy=$false
+ $result=[Action[bool]]{param($done) $script:didCopy=$done}
+ $testVodka=$upgrade.Invoke($null,[object[]]@($homePath.PSObject.BaseObject,$null,[Threading.CancellationToken]::None,$sourceCache,$previous,$result))
+ Confirm-Legends ($script:didCopy -and (Test-Path -LiteralPath "$testVodka\$shaderEntry") -and (Get-FileHash -LiteralPath "$testVodka\$shaderEntry").Hash -ceq (Get-FileHash -LiteralPath "$legacy\$shaderEntry").Hash) 'copy only opted-in VSH5 shader entries'
+ Confirm-Legends (!(Test-Path -LiteralPath "$testVodka\$oldEntry") -and !(Test-Path -LiteralPath "$testVodka\cache\images") -and !(Test-Path -LiteralPath "$testVodka\cache\shaders\ab\ignored.txt")) 'exclude game images and unrelated or legacy cache entries'
+ $copyShaders=$asm.GetType('RuntimeSetup').GetMethod('TryCopyShaders',[Reflection.BindingFlags]'Static,NonPublic')
+ $blockedStage=Join-Path $base 'blocked-cache'
+ [void][IO.Directory]::CreateDirectory("$blockedStage\new\cache")
+ [IO.File]::WriteAllText("$blockedStage\shader-import",'occupied')
+ $copied=$copyShaders.Invoke($null,[object[]]@([string]$legacy,[string]$blockedStage,"$blockedStage\new",[Threading.CancellationToken]::None,$null))
+ Confirm-Legends (!$copied -and !(Test-Path -LiteralPath "$blockedStage\new\cache\shaders") -and (Test-Path -LiteralPath "$legacy\$shaderEntry")) 'failed optional shader copy is nonfatal and leaves no partial cache'
+}else{
+ $testVodka=$install.Invoke($null,[object[]]@($homePath.PSObject.BaseObject,$true,$null,[Threading.CancellationToken]::None,$sourceCache,$previous))
+ Confirm-Legends (!(Test-Path -LiteralPath "$testVodka\cache\shaders")) 'fresh cache by default'
+}
 if ($sourceCache -and !$PreviousExe) {
  $zipInstaller=$asm.GetType('RuntimeSetup').GetMethod('InstallLarpZip',[Reflection.BindingFlags]'Static,NonPublic')
  $expected='B266771FCB105B33CB9BA7991FE73557FB79D28E9D4CE97E528FDFF8C3800E37'
@@ -85,7 +130,7 @@ if ($sourceCache -and !$PreviousExe) {
 } else {
  $testLarp=$install.Invoke($null,[object[]]@($homePath.PSObject.BaseObject,$false,$null,[Threading.CancellationToken]::None,$sourceCache,$null))
 }
-Confirm-Legends ((Split-Path -Leaf $testVodka) -eq 'VODKA-0.8.1') 'new VODKA version directory'
+Confirm-Legends ((Split-Path -Leaf $testVodka) -eq 'VODKA-0.9.0') 'new VODKA version directory'
 $probe=New-LegendsConfig $true $testVodka
 $warpDll=Join-Path $testVodka 'dlss\nvngx_latewarp.dll'
 Confirm-Legends ((Get-FileHash -LiteralPath $warpDll -Algorithm SHA256).Hash -ceq '4CD075C1602458F731480DB39C8C84965FB15C36E77C5ECC3304A6C199A893D2') 'verified NVIDIA Frame Warp library'
@@ -123,6 +168,9 @@ Invoke-LegendsMethod $probe VerifyBase
 if($previous){
  $newStory=Join-Path $testVodka 'data\7952987A\saves\sample\slot'
  Confirm-Legends ([IO.File]::ReadAllText($newStory) -eq 'synthetic progress' -and !(Test-Path -LiteralPath ($newStory+'.dll'))) 'import save and exclude other binaries'
+ Confirm-Legends ([IO.File]::GetLastWriteTimeUtc($newStory) -eq $writeTime -and [IO.File]::GetLastWriteTimeUtc($story) -eq $writeTime) 'preserve save timestamps for Continue'
+ Confirm-Legends ([IO.File]::ReadAllText("$testVodka\data\7952987A\storage\progress.dat") -eq 'synthetic metadata' -and !(Test-Path -LiteralPath "$testVodka\data\7952987A\storage\telemetrycache.dat")) 'preserve story metadata and skip telemetry'
+ Confirm-Legends ([IO.File]::ReadAllText("$testVodka\data\7952987A\menu_style.ini") -eq 'synthetic menu style') 'preserve menu preferences'
  Confirm-Legends ([IO.File]::ReadAllText((Join-Path $testVodka 'data\bindings.ini')) -eq 'fixture') 'preserve bindings'
  Confirm-Legends ([IO.File]::ReadAllText((Join-Path $testVodka 'data\7952987A\settings.ini')) -match '1920x1080') 'preserve picture settings'
  [IO.File]::WriteAllText($newStory,'new progress')
@@ -219,6 +267,10 @@ function Install-Option([bool]$hostOption,$store){
 }
 $client=Invoke-LegendsMethod $mpConfig get_ClientFolder
 $server=Invoke-LegendsMethod $mpConfig get_ServerFolder
+Confirm-Legends ((Split-Path -Leaf $client) -ne 'Client-0.8.1-p11.201') 'leave prior multiplayer client in its own folder'
+Test-Rejection {Install-Option $false $null} 'downloads are unavailable'
+Test-Rejection {Install-Option $true $null} 'downloads are unavailable'
+Confirm-Legends (!(Test-Path $client) -and !(Test-Path $server)) 'missing multiplayer packages do not start downloads'
 $fakeCache=Join-Path $base 'broken-download'
 [void][IO.Directory]::CreateDirectory($fakeCache)
 $hash=$ct.GetField('ModZip',[Reflection.BindingFlags]'Static,NonPublic').GetRawConstantValue()

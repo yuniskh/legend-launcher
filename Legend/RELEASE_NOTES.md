@@ -1,9 +1,11 @@
-### LARP City 1.4 RC2 for Windows NVIDIA
+### VODKA 0.9.0 support for Windows
 
-**VODKA 0.8.1 stays the default.** To try the preview, extract Legend into a new folder and select **LARP City → Install**. You can also select **Use ZIP** with `larp-v1.4-rc.2-windows-FULL.zip`.
+**Requires a complete local VODKA 0.9.0 installation.** Extract the Legend ZIP, select **Choose VODKA folder**, then choose your game folder and run **Check files**. Your selected installation supplies the saves and settings. Back up your saves first.
 
-- Back up your saves first. If Legend detects a verified LARP City 1.3.1 profile, you can copy its saves, settings and bindings into RC2. The old profile stays intact.
-- Expect a shader rebuild on first launch. RC2 uses a new cache. Progress stays separate after the copy.
-- If the publisher is unreachable, Legend asks before trying the third-party archive at `lucia.st`. The same [publisher checksum](https://git.larpcity.xyz/larpcity/larp/releases/download/v1.4-rc.2/SHA256SUMS.txt) is required for all sources.
+- Tune smooth frame pacing, texture sharpness, 16x filtering and full-detail reflections.
+- Keep LARP City 1.4 RC2 as a separate option.
+- Use existing Legend-managed FasterMP profiles. Unavailable installers stay disabled.
 
-**Tested** — fresh setup, ZIP import, alternate download, migration, runtime selection, checks on 310 shader files and 17 DLLs, and separate VODKA profiles. The test network could not reach the primary download server. No RC2 gameplay or FPS claims are included.
+GitHub downloads for VODKA and FasterMP are unavailable. This package contains only Legend, its license and quick start guide. If you use 0.8.1, keep your original launcher and profile.
+
+Tested offline. Gameplay, live servers and FPS were not tested for this release.

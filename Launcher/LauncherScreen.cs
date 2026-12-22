@@ -153,7 +153,7 @@ internal sealed partial class LauncherScreen
         Get<Button>("VodkaButton").Tag=config.Vodka?"selected":null;
         Get<Button>("LarpButton").Tag=config.Vodka?null:"selected";
         Get<Button>("VodkaButton").IsEnabled=Get<Button>("LarpButton").IsEnabled=!isBusy&&!verifying;
-        Get<TextBlock>("SaveTip").Text=installed?ProfileLabel():"Set up "+config.ShortName+" to continue";
+        Get<TextBlock>("SaveTip").Text=installed?ProfileLabel():config.Vodka?"Select your existing VODKA 0.9.0 installation":"Set up "+config.ShortName+" to continue";
         Get<TextBlock>("SettingsTitle").Text=config.RuntimeName+" settings";
         Get<TextBlock>("RuntimeLabel").Text=config.RuntimeName+" folder";
         Get<TextBlock>("RuntimePath").Text=installed?config.Root:"Choose the folder containing "+(config.Vodka?"vodka.exe":@"bin\larp.exe");

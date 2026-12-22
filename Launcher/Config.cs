@@ -159,6 +159,10 @@ internal sealed partial class LauncherConfig
             if(Vodka && key=="frame_warp")s.Help="Experimental. Requires an RTX GPU, an active upscaler and the NVIDIA Frame Warp library.";
             if(Vodka && key=="frame_warp_reach"){s.Experimental=true;s.Help="Maximum rotation per frame. Above 1.9 degrees, screen edges may smear.";}
             if(Vodka && key=="rain_fix")s.Help="Override rain outside missions and cutscenes. Default follows VODKA.";
+            if(Vodka && key=="frame_pacing"){s.Group="Performance";s.Label="Smooth frame pacing";s.Help="Even out frame times below the cap. This can add a little input delay.";}
+            if(Vodka && key=="texture_sharpness"){s.Group="Performance";s.Label="Texture sharpness";s.Help="Try Soft if fine details shimmer while upscaling.";}
+            if(Vodka && key=="anisotropic_filtering"){s.Group="Performance";s.Label="16x anisotropic filtering";s.Help="Keep surfaces sharper at an angle. Changes may rebuild some pipelines.";}
+            if(Vodka && key=="full_reflections"){s.Group="Performance";s.Label="Full-detail reflections";s.Help="Higher detail in water and glass can lower FPS. Restart to apply.";}
             if(key=="frame_warp_reach"||key=="frame_warp"||key=="crowd_density"||key=="traffic_density"||key=="draw_scale")s.Group="Performance";
             if(key=="resolution"){s.Label="Output resolution";s.Help="Sets the size of the game window and the final image.";}
             if(key=="upscaler_mode"){s.Label="Upscaling quality";s.Help="Quality reconstructs from a lower resolution. Native AA uses the full output resolution, including DLAA with DLSS.";}

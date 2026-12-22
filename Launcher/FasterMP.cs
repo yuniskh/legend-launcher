@@ -9,21 +9,28 @@ using System.Net.NetworkInformation;
 using System.Net.Sockets;
 using System.Text;
 using System.Threading;
-using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 
 // Each install is staged in its own directory. Never install native mods next
-// to a story executable. Only user-confirmed setup contacts the release host.
+// to a story executable. Public builds use existing local clients and servers.
 internal sealed partial class LauncherConfig {
-    const string Release="https://github.com/traidy2222/FasterMP/releases/download/p11.201/";
     const string ModZip="10090A539220CE4FE82D163E5B7599E10845274868EEC575F301D0141D3964C8";
     const string ServerZip="67A0A4B7BA5209F4C04C21949E873A1B88C7D4B49C26F85F7773E02DBA611ED0";
     const string Picture=@"data\7952987A\settings.ini";
     const string ServerSettings="who = \"home\"\nopen_port = false\nbind = \"127.0.0.1:30120\"\nmax_players = 8\nsame_build = true\nupdate_resources = false\n[list]\nenabled = false\nname = \"Legends\"\n";
     internal string MultiplayerHome {get{return Path.Combine(Home,"FasterMP");}}
-    internal string ClientFolder {get{return Path.Combine(MultiplayerHome,"Client-0.8.1-p11.201");}}
+    internal string ClientFolder {
+        get {
+            string current=Path.Combine(MultiplayerHome,"Client-0.9.0-p11.201");
+            string prior=Path.Combine(MultiplayerHome,"Client-0.8.1-p11.201");
+            return !Directory.Exists(current) && Directory.Exists(prior)?prior:current;
+        }
+    }
+    static bool PriorClient(string path){
+        return String.Equals(Path.GetFileName(path),"Client-0.8.1-p11.201",StringComparison.OrdinalIgnoreCase);
+    }
     internal string ServerFolder {get{return Path.Combine(MultiplayerHome,"Server-p11.201");}}
     internal ProcessStartInfo CheckedPlan;
     internal bool PackagePresent(bool server){return Directory.Exists(server?ServerFolder:ClientFolder);}
@@ -136,6 +143,7 @@ internal sealed partial class LauncherConfig {
         if(server)File.WriteAllText(Path.Combine(dest,"legend.toml"),ServerSettings);
     }
     internal void InstallFaster(bool server,Action<string> status,CancellationToken token,string cache=null){
+        if(String.IsNullOrWhiteSpace(cache))throw new InvalidOperationException("FasterMP downloads are unavailable. Use an existing local installation.");
         if(!Vodka)throw new InvalidOperationException("Select VODKA to set up FasterMP.");
         if(!server){SeparateStory();VerifyBase();}
         CheckPath(Home);
@@ -151,8 +159,7 @@ internal sealed partial class LauncherConfig {
             string digest=server?ServerZip:ModZip;
             if(status!=null)status("Verifying FasterMP build 196…");
             token.ThrowIfCancellationRequested();
-            if(cache!=null)File.Copy(Path.Combine(cache,digest),input,false);
-            else RuntimeSetup.Fetch(Release+(server?"sixm-server-p11.zip":"sixm-mod-p11.zip"),input,token);
+            File.Copy(Path.Combine(cache,digest),input,false);
             RuntimeSetup.Verify(input,digest);
             string destStage=Path.Combine(stage,"new");
             Directory.CreateDirectory(destStage);
@@ -197,8 +204,13 @@ internal sealed partial class LauncherConfig {
             Plain(Path.Combine(root,"cache"));
             Plain(Path.Combine(root,".legends-multiplayer"));
             Plain(Path.Combine(root,Picture));
-            RuntimeSetup.Verify(Path.Combine(root,"vodka.exe"),VodkaHash);
-            VerifyVodkaShaders(root);
+            if(PriorClient(root)){
+                RuntimeSetup.Verify(Path.Combine(root,"vodka.exe"),"F48D913F99A127C7F398F8F8F375A77FC6ED1D9192754C05B188052CDEFDA0A5");
+                VerifyShaderSet(root,"0.8.1","B834C5FAF605D5234E9B13DCE2AF148D34F476620861B79BE2C7A86B2D469362");
+            }else{
+                RuntimeSetup.Verify(Path.Combine(root,"vodka.exe"),VodkaHash);
+                VerifyVodkaShaders(root);
+            }
             foreach(var row in Manifest("packages.tsv")){
                 if(row[0]!="direct"&&row[0]!="member")continue;
                 string f=Path.GetFullPath(Path.Combine(root,row[4]));
@@ -233,6 +245,7 @@ internal sealed partial class LauncherConfig {
         plan.FileName=Path.Combine(root,"vodka.exe");
         plan.WorkingDirectory=root;
         var env=plan.EnvironmentVariables;
+        if(PriorClient(root))env.Remove("LARP_RAIN_FIX");
         env["LOCALAPPDATA"]=local;
         env["LARP_DATA_DIR"]=Path.Combine(root,"data");
         env["LARP_CACHE_DIR"]=Path.Combine(root,"cache");
@@ -306,34 +319,14 @@ internal sealed partial class LauncherScreen
             if(!config.RuntimePresent){InstallSelected();return;}
             if(!VisualCppReady())return;
             if(!config.GamePresent()){PickGame();return;}
-            if(!config.PackagePresent(false)){SetupFaster(false);return;}
+            if(!config.PackagePresent(false)){Notice("FasterMP requires a local client. Downloads are unavailable.",true);return;}
             config.StartSession(true);
             if(LegendsLauncher.CanLaunch){closingToPlay=true;Window.Close();}
         }catch(Exception ex){Notice(ex.Message,true);}
     }
-    void SetupFaster(bool host){
-        if(verifying||!config.Vodka||(!host&&isBusy))return;
-        var prompt=host?
-            "Download the optional FasterMP server from GitHub (about 10 MB)?\n\nSetup leaves it stopped. Hosting defaults to this PC. Anyone who can reach a home network server can join.":
-            "Install FasterMP build 196 from GitHub (about 14 MB)?\n\nThis third-party mod runs native code using your account. Install only if you trust the project. Legend copies verified VODKA files, graphics and controls into a separate profile. Your story saves stay in place.\n\nServers you join can see your network address and player name. Choose trusted servers only.";
-        if(MessageBox.Show(Window,prompt,"FasterMP  /  Optional setup",MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
-        verifying=true;fasterInstalling=true;download=new CancellationTokenSource();
-        var current=config;var token=download.Token;var dispatcher=Window.Dispatcher;
-        Notice("Preparing FasterMP…",false);
-        Task.Run(delegate{
-            string failure=null;
-            try{current.InstallFaster(host,msg=>dispatcher.BeginInvoke(new Action(delegate{Notice(msg,false);})),token);}
-            catch(Exception ex){failure=token.IsCancellationRequested?"Installation canceled.":ex.Message;}
-            dispatcher.BeginInvoke(new Action(delegate{
-                verifying=false;fasterInstalling=false;download.Dispose();download=null;
-                Notice(failure??(host?"Server installed and stopped. Choose Host Server for options.":"FasterMP installed. Select Multiplayer to play, then press F8 for servers."),failure!=null);
-            }));
-        });
-    }
-    bool fasterInstalling;
     void WireMultiplayer(){
         Get<Button>("MultiButton").Click+=delegate{PlayMultiplayer();};
-        Get<Button>("HostButton").Click+=delegate{if(!verifying && config.Vodka){if(!config.PackagePresent(true))SetupFaster(true);else OpenHost();}};
+        Get<Button>("HostButton").Click+=delegate{if(!verifying && config.Vodka){if(config.PackagePresent(true))OpenHost();else Notice("A local FasterMP server is required. Downloads are unavailable.",true);}};
         Get<Button>("CancelHost").Click+=delegate{CloseHost();};
         Get<Button>("StartHost").Click+=delegate{
             if(Get<Grid>("HostOverlay").Visibility!=Visibility.Visible)return;
@@ -374,10 +367,16 @@ internal sealed partial class LauncherScreen
         var show=config.Vodka?Visibility.Visible:Visibility.Collapsed;
         var mp=Get<Button>("MultiButton");var host=Get<Button>("HostButton");
         mp.Visibility=host.Visibility=show;
-        mp.IsEnabled=!verifying&&!isBusy&&!changed;
-        mp.ToolTip=changed?"Apply graphics changes before playing multiplayer.":"FasterMP  ·  Separate profile and saves. Press F8 in the game to browse servers.";
-        host.IsEnabled=!verifying;
-        host.ToolTip=config.PackagePresent(true)?"Choose local or home network hosting.":"Download the optional FasterMP server. Hosting requires a separate confirmation.";
-        Get<Button>("PlayButton").ToolTip=config.Vodka?"Install or play VODKA with native mods disabled.":"Your separate LARP City story profile.";
+        bool client=config.PackagePresent(false),server=config.PackagePresent(true);
+        mp.IsEnabled=client&&!verifying&&!isBusy&&!changed;
+        host.IsEnabled=server&&!verifying;
+        ToolTipService.SetShowOnDisabled(mp,true);
+        ToolTipService.SetShowOnDisabled(host,true);
+        mp.ToolTip=!client?"Requires an installed FasterMP client. Downloads are unavailable.":
+            changed?"Apply graphics changes before playing multiplayer.":"FasterMP uses a separate profile and saves. Press F8 to browse servers.";
+        host.ToolTip=server?"Choose local or home network hosting.":"Requires an installed FasterMP server. Downloads are unavailable.";
+        Get<Button>("PlayButton").ToolTip=config.Vodka?
+            (config.RuntimePresent?"Play VODKA with native mods disabled.":"Choose an existing VODKA 0.9.0 folder containing vodka.exe."):
+            "Your separate LARP City story profile.";
     }
 }

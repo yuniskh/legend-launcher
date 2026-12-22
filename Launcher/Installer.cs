@@ -54,7 +54,7 @@ internal static class RuntimeSetup {
             if(!TrustedDownload(url,uri,microsoft))
                 throw new InvalidDataException("Unexpected download location.");
             var request=(HttpWebRequest)WebRequest.Create(uri);
-            request.UserAgent="Legend-Launcher/1.6.10";request.Timeout=60000;request.ReadWriteTimeout=90000;
+            request.UserAgent="Legend-Launcher/1.6.11";request.Timeout=60000;request.ReadWriteTimeout=90000;
             request.AllowAutoRedirect=false;
             using(token.Register(request.Abort))
             using(var response=(HttpWebResponse)request.GetResponse()){
@@ -103,13 +103,13 @@ internal static class RuntimeSetup {
             }
         }
     }
-    // Import only data, never code or caches. The destination is a private
+    // Profile imports copy only data, never code or caches. The destination is a private
     // staging folder. Publish it only after the entire import succeeds.
     static void PlainPath(string path){
         if((File.GetAttributes(path)&FileAttributes.ReparsePoint)!=0)
             throw new IOException("Linked data found. Use a local copy before importing.");
     }
-    static void CopyProfileItem(string src,string dst,CancellationToken token,int depth,bool larp=false){
+    static void CopyProfileItem(string src,string dst,CancellationToken token,int depth){
         token.ThrowIfCancellationRequested();
         PlainPath(src);
         if(Directory.Exists(src)){
@@ -117,39 +117,106 @@ internal static class RuntimeSetup {
             Directory.CreateDirectory(dst);
             foreach(var child in Directory.EnumerateFileSystemEntries(src)){
                 string name=Path.GetFileName(child);
-                if(larp && ExcludeLarpItem(name))continue;
-                CopyProfileItem(child,larp?Child(dst,name):Path.Combine(dst,name),token,depth+1,larp);
+                if(ExcludeProfileItem(name))continue;
+                CopyProfileItem(child,Child(dst,name),token,depth+1);
             }
+            Directory.SetLastWriteTimeUtc(dst,Directory.GetLastWriteTimeUtc(src));
             return;
         }
         string ext=Path.GetExtension(src).ToLowerInvariant();
-        if(ext!="" && ext!=".ini" && ext!=".xml" && ext!=".sav" && ext!=".bak" && !(larp && ext==".dat"))return;
+        if(ext!="" && ext!=".ini" && ext!=".xml" && ext!=".sav" && ext!=".bak" && ext!=".dat")return;
         using(var input=new FileStream(src,FileMode.Open,FileAccess.Read,FileShare.Read))
         using(var output=new FileStream(dst,FileMode.CreateNew,FileAccess.Write,FileShare.None))input.CopyTo(output);
-        if(larp)File.SetLastWriteTimeUtc(dst,File.GetLastWriteTimeUtc(src));
+        // Continue and slot previews use write times. Preserve the original ordering.
+        File.SetLastWriteTimeUtc(dst,File.GetLastWriteTimeUtc(src));
     }
-    static void ImportProfile(string previous,string root,CancellationToken token){
-        PlainPath(previous);
+    const string Vodka081="F48D913F99A127C7F398F8F8F375A77FC6ED1D9192754C05B188052CDEFDA0A5";
+    static string VerifyPreviousVodka(string previous){
+        previous=LocalProfileDirectory(previous);
+        if(File.Exists(Path.Combine(previous,".legends-multiplayer")) ||
+           File.Exists(Path.Combine(previous,@"mods\sixm_host.dll")) ||
+           File.Exists(Path.Combine(previous,@"mods\sixm.dll")))
+            throw new InvalidDataException("Select a VODKA story profile. FasterMP saves must remain separate.");
         string exe=Path.Combine(previous,"vodka.exe");
         PlainPath(exe);
         string prior=Digest(exe);
-        if(prior!="185F9C0A669D08FD0C0A15D0C1CEE5BC3661D1EEAE5AAADB870FB01C43A14185" &&
+        if(prior!=Vodka081 &&
+           prior!="185F9C0A669D08FD0C0A15D0C1CEE5BC3661D1EEAE5AAADB870FB01C43A14185" &&
            prior!="A9E9DE63B5BA54604B1FAD86ADB5F776DAC4CED64834AC7D458F73F0EDE126BE" &&
            prior!="515E2AF1BBC04FD883DA3E09D1CADDBEEA08D98D00512F2847443D778A55262D" &&
            prior!="B5D150E3F97633A6B64A05BA97E9824BAB82CC91BC17BD7743F9A9AC42DFCDCB" &&
            prior!="BEEED5C182CEB16B501BD7661A7FD0D35A83AB5BC13F46F888CE18E9DFB32D6F" &&
            prior!="F2B06D8BCC588EC130666E1B19244B726EBD2D172A4820AAA7F4288450E1C41D")
             throw new InvalidDataException("Previous VODKA executable failed the SHA-256 check. No profile was imported.");
+        return prior;
+    }
+    static string ImportProfile(string previous,string root,CancellationToken token){
+        token.ThrowIfCancellationRequested();
+        string prior=VerifyPreviousVodka(previous);
+        previous=LocalProfileDirectory(previous);
+        root=LocalProfileDirectory(root);
+        if((root+"\\").StartsWith(previous+"\\",StringComparison.OrdinalIgnoreCase) ||
+           (previous+"\\").StartsWith(root+"\\",StringComparison.OrdinalIgnoreCase))
+            throw new InvalidDataException("Use separate folders for the old and new profiles.");
         var data=Path.Combine(previous,"data");
         PlainPath(data);
         PlainPath(Path.Combine(data,"7952987A"));
-        foreach(var item in new[]{"bindings.ini","7952987A/settings.ini","7952987A/saves","7952987A/storage"}){
+        foreach(var item in new[]{"bindings.ini","7952987A/settings.ini","7952987A/menu_style.ini","7952987A/saves","7952987A/storage"}){
             string src=Path.Combine(data,item);
-            if(File.Exists(src)||Directory.Exists(src))
-                CopyProfileItem(src,Child(root,"data/"+item),token,0);
+            if(!File.Exists(src)&&!Directory.Exists(src))continue;
+            if(item.EndsWith(".ini",StringComparison.Ordinal)!=File.Exists(src))
+                throw new InvalidDataException("Unexpected VODKA profile layout. Nothing was imported.");
+            CopyProfileItem(src,Child(root,"data/"+item),token,0);
         }
+        return prior;
     }
-    static bool ExcludeLarpItem(string name){
+    // The 0.8.1 cache also contains game images, data and driver-specific
+    // pipeline blobs. Only offer the separate shader translation cache.
+    internal static bool OfferShaders(string previous){
+        return VerifyPreviousVodka(previous)==Vodka081 && Directory.Exists(Path.Combine(previous,@"cache\shaders"));
+    }
+    static bool TryCopyShaders(string previous,string stage,string root,CancellationToken token,Action<string> status){
+        try{
+            var source=LocalProfileDirectory(Path.Combine(previous,@"cache\shaders"));
+            var scratch=Path.Combine(stage,"shader-import");
+            var entryName=new System.Text.RegularExpressions.Regex(@"\A[0-9a-f]{62}\z");
+            long budget=Math.Min(12L<<30,new DriveInfo(Path.GetPathRoot(root)).AvailableFreeSpace-(1L<<30));
+            int copied=0;
+            foreach(var bucket in Directory.EnumerateDirectories(source)){
+                token.ThrowIfCancellationRequested();
+                string prefix=Path.GetFileName(bucket);
+                if(!System.Text.RegularExpressions.Regex.IsMatch(prefix,@"\A[0-9a-f]{2}\z"))continue;
+                PlainPath(bucket);
+                foreach(var path in Directory.EnumerateFiles(bucket)){
+                    token.ThrowIfCancellationRequested();
+                    string name=Path.GetFileName(path);
+                    if(!entryName.IsMatch(name))continue;
+                    PlainPath(path);
+                    using(var input=new BinaryReader(new FileStream(path,FileMode.Open,FileAccess.Read,FileShare.Read))){
+                        // Screen for the VSH5 header and a DXBC container. The renderer
+                        // independently validates each entry against its translation key.
+                        long size=input.BaseStream.Length;
+                        if(size<80 || size>(16L<<20) || input.ReadUInt32()!=0x35485356 || input.ReadUInt32()>7)continue;
+                        uint payload=input.ReadUInt32();
+                        if(payload<32 || payload>size-44 || input.ReadUInt32()!=0x43425844)continue;
+                        if((budget-=size)<0 || copied>=500000)return false;
+                        input.BaseStream.Position=0;
+                        using(var output=new FileStream(Child(scratch,prefix+"/"+name),FileMode.CreateNew,FileAccess.Write,FileShare.None))
+                            input.BaseStream.CopyTo(output);
+                    }
+                    if(++copied%4096==0 && status!=null)status("Copying compatible shaders… "+copied);
+                }
+            }
+            token.ThrowIfCancellationRequested();
+            if(copied==0)return false;
+            // Publish once, or let InstallCore discard all scratch files.
+            Directory.Move(scratch,Path.Combine(root,@"cache\shaders"));
+            return true;
+        }catch(IOException){}catch(UnauthorizedAccessException){}catch(InvalidDataException){}
+         catch(ArgumentException){}catch(NotSupportedException){}
+        return false;
+    }
+    static bool ExcludeProfileItem(string name){
         switch(name.ToLowerInvariant()){
             case "telemetrycache.dat": case "cache": case "logs": case "tmp": case "temp":
             case "scripts": case "bin": case "mods": case "shader-replace": return true;
@@ -210,7 +277,7 @@ internal static class RuntimeSetup {
                                      "7952987A/saves","7952987A/storage"}){
             string src=Path.Combine(data,item);
             if(item.EndsWith(".ini",StringComparison.Ordinal)?File.Exists(src):Directory.Exists(src))
-                CopyProfileItem(src,Child(root,"data/"+item),token,0,true);
+                CopyProfileItem(src,Child(root,"data/"+item),token,0);
         }
         // Keep the new package's options template. Transfer only understood
         // values, never a previous launch script or environment overrides.
@@ -236,6 +303,9 @@ internal static class RuntimeSetup {
     internal static string Install(string home,bool vodka,Action<string> status,CancellationToken token,string cache=null,string previous=null){
         return InstallCore(home,vodka,status,token,cache,previous,null);
     }
+    internal static string InstallVodkaWithShaders(string home,Action<string> status,CancellationToken token,string cache,string previous,Action<bool> result){
+        return InstallCore(home,true,status,token,cache,previous,null,false,result);
+    }
     internal static string InstallLarpZip(string home,string archive,Action<string> status,CancellationToken token){
         return InstallLarpFromFile(home,archive,status,token,null);
     }
@@ -247,8 +317,11 @@ internal static class RuntimeSetup {
     internal static string InstallLarpArchive(string home,Action<string> status,CancellationToken token,string previous){
         return InstallCore(home,false,status,token,null,previous,null,true);
     }
-    static string InstallCore(string home,bool vodka,Action<string> status,CancellationToken token,string cache,string previous,string archive,bool useMirror=false){
-        string dest=Path.Combine(home,vodka?"VODKA-0.8.1":"LARP-1.4-rc.2");
+    static string InstallCore(string home,bool vodka,Action<string> status,CancellationToken token,string cache,string previous,string archive,bool useMirror=false,Action<bool> shaderResult=null){
+        // VODKA is local-only. The offline setup tests supply a pinned package cache.
+        if(vodka && String.IsNullOrWhiteSpace(cache))
+            throw new InvalidOperationException("Choose an existing VODKA 0.9.0 folder containing vodka.exe.");
+        string dest=Path.Combine(home,vodka?"VODKA-0.9.0":"LARP-1.4-rc.2");
         if(Directory.Exists(dest)||File.Exists(dest))throw new IOException("Existing folder preserved. Choose the runtime folder or move your old installation first.");
         string stage=Path.Combine(home,"setup-"+Guid.NewGuid().ToString("N").Substring(0,16));
         if(Directory.Exists(stage))throw new IOException("Setup folder already exists.");
@@ -301,7 +374,13 @@ internal static class RuntimeSetup {
             using(LegendsLauncher.LockInstallation(home)){
                 if(previous!=null){
                     if(check.GameBusy())throw new IOException("Close the game before importing settings and saves.");
-                    if(vodka)ImportProfile(previous,root,token);
+                    if(vodka){
+                        string prior=ImportProfile(previous,root,token);
+                        if(prior==Vodka081 && shaderResult!=null){
+                            if(status!=null)status("Checking the previous shader cache…");
+                            shaderResult(TryCopyShaders(previous,stage,root,token,status));
+                        }
+                    }
                     else {
                         ImportLarpProfile(previous,root,token);
                         string oldPrefs=Path.Combine(home,"larp.ini");
@@ -337,11 +416,11 @@ internal sealed partial class LauncherScreen {
         local.Visibility=!config.Vodka&&!config.RuntimePresent?Visibility.Visible:Visibility.Collapsed;
         local.IsEnabled=!isBusy&&!verifying&&download==null;
         var btn=Get<Button>("InstallButton");
-        btn.Visibility=config.RuntimePresent&&!fasterInstalling?Visibility.Collapsed:Visibility.Visible;
+        btn.Visibility=(!config.Vodka && !config.RuntimePresent)?Visibility.Visible:Visibility.Collapsed;
         btn.IsEnabled=download!=null || (!isBusy&&!verifying);
         btn.Content=download!=null?"Cancel":"Install";
-        if(!config.RuntimePresent && !fasterInstalling){
-            Get<TextBlock>("PlayLabel").Text=download!=null?"Installing…":"Install "+config.ShortName;
+        if(!config.RuntimePresent){
+            Get<TextBlock>("PlayLabel").Text=config.Vodka?"Choose VODKA folder":download!=null?"Installing…":"Install "+config.ShortName;
             System.Windows.Automation.AutomationProperties.SetName(Get<Button>("PlayButton"),Get<TextBlock>("PlayLabel").Text);
         }
     }
@@ -349,10 +428,10 @@ internal sealed partial class LauncherScreen {
         if(download!=null){download.Cancel();return;}
         if(isBusy||verifying||config.RuntimePresent)return;
         if(edits.Count!=0){Notice("Apply or discard your edits first.",true);return;}
-        bool vodka=config.Vodka;
+        // Both Story Mode and Multiplayer reach this handler on a fresh setup.
+        if(config.Vodka){PickRuntime();return;}
         string archive=null;
         if(fromZip){
-            if(vodka)return;
             var picker=new Microsoft.Win32.OpenFileDialog{
                 Title="Install LARP City 1.4 RC2 from the original Windows NVIDIA FULL ZIP",
                 Filter="ZIP files (*.zip)|*.zip",CheckFileExists=true,Multiselect=false
@@ -360,18 +439,17 @@ internal sealed partial class LauncherScreen {
             if(picker.ShowDialog(Window)!=true)return;
             archive=picker.FileName;
         }
-        string blurb=vodka?"VODKA 0.8.1 and its Microsoft, SDL, NVIDIA and AMD graphics components":"LARP City 1.4 RC2, NVIDIA Windows package";
-        string note="Download "+blurb+" from upstream publishers?\n\nLegend verifies SHA-256 hashes and installs in your local app data. Each runtime keeps separate saves. You can also choose an existing folder.\n\nOnly install software you trust.";
+        string note="Download LARP City 1.4 RC2 for Windows with NVIDIA graphics?\n\nLegend verifies the SHA-256 checksum and installs in your local app data. Each runtime keeps separate saves. You can also choose an existing folder.\n\nOnly install software you trust.";
         if(fromZip)note="Install LARP City 1.4 RC2 from this ZIP?"+Environment.NewLine+archive+
             "\n\nLegend checks the original archive's SHA-256 before extraction. Your VODKA setup stays separate.";
         if(MessageBox.Show(Window,note,"Install "+config.ShortName,MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
         string home=config.Home;
-        string previous=vodka?LauncherConfig.PreviousVodka(home):RuntimeSetup.PreviousLarp(home);
+        string previous=RuntimeSetup.PreviousLarp(home);
         if(previous!=null){
             var answer=MessageBox.Show(Window,
-                (vodka?"Copy saves, settings and bindings from your previous VODKA installation?":"Copy your LARP City 1.3.1 saves and settings into RC2? The new shader cache starts empty.")+"\n\n"+previous+
+                "Copy your LARP City 1.3.1 saves and settings into RC2? The new shader cache starts empty.\n\n"+previous+
                 "\n\nYes copies your profile into the new folder. No starts with a clean profile. The old folder stays intact.",
-                vodka?"Upgrade to VODKA 0.8.1":"Set up LARP City 1.4 RC2",MessageBoxButton.YesNoCancel,MessageBoxImage.Question,MessageBoxResult.Cancel);
+                "Set up LARP City 1.4 RC2",MessageBoxButton.YesNoCancel,MessageBoxImage.Question,MessageBoxResult.Cancel);
             if(answer==MessageBoxResult.Cancel)return;
             if(answer!=MessageBoxResult.Yes)previous=null;
         }
@@ -384,9 +462,9 @@ internal sealed partial class LauncherScreen {
                 Action<string> report=msg=>ui.BeginInvoke(new Action(delegate{Notice(msg,false);}));
                 try{
                     target=fromZip?RuntimeSetup.InstallLarpFromFile(home,archive,report,token,previous):
-                        RuntimeSetup.Install(home,vodka,report,token,null,previous);
+                        RuntimeSetup.Install(home,false,report,token,null,previous);
                 }catch(WebException){
-                    if(vodka || fromZip || token.IsCancellationRequested)throw;
+                    if(fromZip || token.IsCancellationRequested)throw;
                     // Only offer a second source on a connection failure. Never
                     // retry a failed integrity check or follow a redirect.
                     bool agreed=ui.Invoke(new Func<bool>(delegate{
@@ -398,14 +476,14 @@ internal sealed partial class LauncherScreen {
                     token.ThrowIfCancellationRequested();
                     target=RuntimeSetup.InstallLarpArchive(home,report,token,previous);
                 }
-            }catch(WebException e){
+            }catch(WebException){
                 failure=token.IsCancellationRequested?"Installation canceled.":
-                    (vodka?e.Message:"Download unavailable. Use ZIP accepts the original RC2 Windows NVIDIA FULL archive.");
+                    "Download unavailable. Use ZIP accepts the original RC2 Windows NVIDIA FULL archive.";
             }catch(Exception e){failure=token.IsCancellationRequested?"Installation canceled.":e.Message;}
             ui.BeginInvoke(new Action(delegate{
                 verifying=false;download.Dispose();download=null;
                 if(failure!=null){Notice(failure,true);return;}
-                SelectRuntime(vodka,target);
+                SelectRuntime(false,target);
                 if(!error && config.RuntimePresent && config.Root==target && VisualCppReady())
                     Notice(config.ShortName+" installed. Review settings before playing.",false);
             }));

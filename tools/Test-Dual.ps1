@@ -135,22 +135,40 @@ function Test-LegendArchive {
     [void][IO.Directory]::CreateDirectory($profile)
     $config = $configType.GetConstructors($fi)[0].Invoke([object[]]@([string]$profile,$null,$true))
     $schema = $configType.GetField('ByKey',$fi).GetValue($config)
+    $newControls = [ordered]@{
+        frame_pacing = @('default','off','on')
+        texture_sharpness = @('default','sharp','soft','off')
+        anisotropic_filtering = @('default','off','on')
+        full_reflections = @('default','off','on')
+    }
+    foreach ($key in $newControls.Keys) {
+        $values = $schema[$key].GetType().GetField('Choices',$fi).GetValue($schema[$key])
+        Confirm-Legend (!(Compare-Object $newControls[$key] @($values) -CaseSensitive)) "VODKA 0.9.0 choices for $key"
+    }
     $rates = $schema['frame_rate'].GetType().GetField('Choices',$fi).GetValue($schema['frame_rate'])
     Confirm-Legend ($rates -contains '120' -and $rates -contains 'default' -and $rates -contains '60') 'optional VODKA 120 FPS cap with previous choices intact'
     $app = New-Object Windows.Application
     $screenType = $asm.GetType('LauncherScreen',$true)
     $screen = $screenType.GetConstructors($fi)[0].Invoke([object[]]@($config.PSObject.BaseObject))
     $window = $screenType.GetField('Window',$fi).GetValue($screen)
-    Confirm-Legend ($window.FindName('PlayLabel').Text -ceq 'Install VODKA') 'VODKA is the clean default'
+    Confirm-Legend ($window.FindName('PlayLabel').Text -ceq 'Choose VODKA folder') 'VODKA is the local-only default'
+    # A null home also guarantees that a regression cannot reach the filesystem or network.
+    $install = $asm.GetType('RuntimeSetup').GetMethod('Install',[Reflection.BindingFlags]'Static,NonPublic')
+    $blocked = $false
+    try { $null = $install.Invoke($null,[object[]]@($null,$true,$null,[Threading.CancellationToken]::None,$null,$null)) }
+    catch { $blocked = $_.Exception.GetBaseException().Message.Contains('existing VODKA 0.9.0 folder') }
+    Confirm-Legend $blocked 'VODKA network install disabled before setup'
     Confirm-Legend (!$asm.GetType('LegendsLauncher').GetProperty('CanLaunch',[Reflection.BindingFlags]'Static,NonPublic').GetValue($null,$null)) 'no launches in the test harness'
     foreach ($button in 'MultiButton','HostButton') {
-        Confirm-Legend ($window.FindName($button).Visibility -eq 'Visible') "VODKA offers $button"
+        $item = $window.FindName($button)
+        Confirm-Legend ($item.Visibility -eq 'Visible' -and !$item.IsEnabled -and $item.ToolTip -match 'unavailable') "explain missing local package for $button"
     }
     $pins = [IO.File]::ReadAllLines((Join-Path $root 'Launcher/faster.tsv'))
     Confirm-Legend ($pins.Count -eq 86 -and !($pins -cnotmatch '^(client|host)	[^:\\	]+	[A-F0-9]{64}$')) 'pinned FasterMP file list'
     foreach ($item in 'VODKA','LARP City','VODKA') {
         $name = if ($item -eq 'VODKA') { 'VodkaButton' } else { 'LarpButton' }
-        if ($window.FindName('PlayLabel').Text -cne "Install $item") {
+        $label = if ($item -eq 'VODKA') { 'Choose VODKA folder' } else { 'Install LARP City' }
+        if ($window.FindName('PlayLabel').Text -cne $label) {
             $button = $window.FindName($name)
             $button.RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Button]::ClickEvent,$button))
         }
@@ -158,7 +176,7 @@ function Test-LegendArchive {
         Confirm-Legend ($window.FindName('LarpZipButton').Visibility -eq $zipVisibility) "offline ZIP availability for $item"
         $expected = if ($item -eq 'VODKA') { 'Visible' } else { 'Collapsed' }
         Confirm-Legend ($window.FindName('MultiButton').Visibility -eq $expected -and $window.FindName('HostButton').Visibility -eq $expected) "multiplayer controls scoped to VODKA for $item"
-        Confirm-Legend (!$window.IsVisible -and $window.FindName('PlayLabel').Text -ceq "Install $item" -and $window.FindName('InstallButton').Visibility -eq 'Visible') "clean setup selector for $item"
+        Confirm-Legend (!$window.IsVisible -and $window.FindName('PlayLabel').Text -ceq $label -and $window.FindName('InstallButton').Visibility -eq $zipVisibility -and $window.FindName('RuntimeButton').IsEnabled) "clean setup selector for $item"
     }
     foreach ($vodka in $true,$false) {
         $bad = Join-Path $stage ("Invalid-" + $vodka)
@@ -204,13 +222,27 @@ function Test-LegendArchive {
     [IO.File]::WriteAllText((Join-Path $prior077 'vodka.exe'),'Invalid prior executable')
     Confirm-Legend ($previous.Invoke($null,@([string]$profile)) -eq $prior077) 'prefer 0.7.7 over all older profiles'
     [IO.File]::WriteAllText((Join-Path $profile 'runtime-0.7.7.txt'),$prior077)
+    $prior081 = Join-Path $profile 'VODKA-0.8.1'
+    [void][IO.Directory]::CreateDirectory((Join-Path $prior081 'data\7952987A'))
+    [IO.File]::WriteAllText((Join-Path $prior081 'vodka.exe'),'Invalid prior executable')
+    Confirm-Legend ($previous.Invoke($null,@([string]$profile)) -eq $prior081) 'prefer 0.8.1 over earlier versions'
+    [IO.File]::WriteAllText((Join-Path $profile 'runtime-0.8.1.txt'),$prior081)
     $upgraded = $configType.GetConstructors($fi)[0].Invoke([object[]]@([string]$profile,$null,$true))
-    Confirm-Legend ($configType.GetField('Root',$fi).GetValue($upgraded) -eq (Join-Path $profile 'VODKA-0.8.1')) 'isolate the previous runtime selector'
+    Confirm-Legend ($configType.GetField('Root',$fi).GetValue($upgraded) -eq (Join-Path $profile 'VODKA-0.9.0')) 'isolate the previous runtime selector'
     $import = $asm.GetType('RuntimeSetup').GetMethod('ImportProfile',[Reflection.BindingFlags]'Static,NonPublic')
     $rejected = $false
     try { $null = $import.Invoke($null,@([string]$old,[string]$stage,[Threading.CancellationToken]::None)) }
     catch { $rejected = $_.Exception.GetBaseException().Message.Contains('SHA-256') }
     Confirm-Legend ($rejected -and !(Test-Path -LiteralPath (Join-Path $stage 'data'))) 'reject an unverified upgrade source before copying'
+    foreach ($marker in '.legends-multiplayer','mods\sixm_host.dll','mods\sixm.dll') {
+        $fakeClient = Join-Path $profile ('client-'+[guid]::NewGuid().ToString('N').Substring(0,8))
+        [void][IO.Directory]::CreateDirectory((Join-Path $fakeClient 'mods'))
+        [IO.File]::WriteAllText((Join-Path $fakeClient $marker),'test marker')
+        $rejected = $false
+        try { $null = $import.Invoke($null,@([string]$fakeClient,[string]$stage,[Threading.CancellationToken]::None)) }
+        catch { $rejected = $_.Exception.GetBaseException().Message.Contains('FasterMP') }
+        Confirm-Legend ($rejected -and !(Test-Path -LiteralPath (Join-Path $stage 'data'))) "reject multiplayer import via $marker"
+    }
     Write-Output 'Finished offline with no downloads or game processes.'
 }
 Test-LegendArchive

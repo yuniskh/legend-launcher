@@ -63,7 +63,7 @@
     <TextBlock VerticalAlignment="Center" Foreground="#F1F1EB" FontSize="18" FontWeight="SemiBold" Text="Legends Launcher"/>
    </StackPanel>
    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="27,0,0,0"><Button x:Name="HomeTab" Style="{StaticResource Tab}" Content="Home"/><Button x:Name="SettingsTab" Style="{StaticResource Tab}" Content="Settings" Margin="4,0,0,0"/></StackPanel>
-   <TextBlock Grid.Column="2" Text="PORTABLE  /  1.6.10" FontSize="12" HorizontalAlignment="Right" Foreground="{StaticResource Mint}" VerticalAlignment="Center"/>
+   <TextBlock Grid.Column="2" Text="PORTABLE  /  1.6.11" FontSize="12" HorizontalAlignment="Right" Foreground="{StaticResource Mint}" VerticalAlignment="Center"/>
   </Grid></Border>
   <ScrollViewer x:Name="HomePage" Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
    <StackPanel Margin="26,19,26,7">
@@ -98,8 +98,8 @@
      </StackPanel>
      <Border HorizontalAlignment="Right" VerticalAlignment="Top" Margin="16" Background="#EF121C28" BorderBrush="#495864" BorderThickness="1" Padding="4" CornerRadius="9">
       <StackPanel Orientation="Horizontal">
-       <Button x:Name="VodkaButton" Content="VODKA" Style="{StaticResource Tab}" Padding="12,6" ToolTip="Use VODKA 0.8.1 and its local settings and saves."/>
-       <Button x:Name="LarpButton" Content="LARP City" Style="{StaticResource Tab}" Padding="12,6" Margin="3,0,0,0" ToolTip="Use LARP City 1.3.1 and its local settings and saves."/>
+       <Button x:Name="VodkaButton" Content="VODKA" Style="{StaticResource Tab}" Padding="12,6" ToolTip="Use VODKA 0.9.0 and its local settings and saves."/>
+       <Button x:Name="LarpButton" Content="LARP City" Style="{StaticResource Tab}" Padding="12,6" Margin="3,0,0,0" ToolTip="Use LARP City 1.4 RC2 and its local settings and saves."/>
       </StackPanel>
      </Border>
     </Grid>

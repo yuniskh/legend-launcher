@@ -17,6 +17,10 @@ picture	reflex	NVIDIA Reflex	default, off, on, boost
 picture	frame_warp	Reflex 2 Frame Warp	default, off, on
 picture	frame_warp_reach	Frame Warp reach (degrees)	default, 1.0, 1.5, 1.9, 2.5, 3.0, 4.0
 picture	rain_fix	Rain Fix	default, off, on
+picture	frame_pacing	Smooth frame pacing	default, off, on
+picture	texture_sharpness	Texture sharpness	default, sharp, soft, off
+picture	anisotropic_filtering	16x anisotropic filtering	default, off, on
+picture	full_reflections	Full-detail reflections	default, off, on
 picture	texture_detail	Texture detail	default, full, 1 level down, 2 levels down
 picture	depth_of_field	Depth of field	default, off, on
 picture	first_person	First-person view	default, off, on
