@@ -1,6 +1,8 @@
 # Legend Launcher 2.0
 
-A Windows launcher for programs you already have. Give each profile a name, a working folder and launch arguments. Set a favorite and Legend opens to that profile. You decide when to press **Launch**.
+Use Legend as a **GTA 6 PC launcher** if you already play Grand Theft Auto VI (GTA VI) on Windows. Save the program, working folder and launch options for each setup. Switch profiles instead of editing shortcuts.
+
+Legend is an independent, open-source launcher for Windows programs. It doesn't include the game or install a runtime. Game files alone aren't enough to play.
 
 [**Download for Windows x64**](https://github.com/yuniskh/legend-launcher/releases/download/v2.0.0/Legend-Launcher-win-x64.zip) · [Check the SHA-256](https://github.com/yuniskh/legend-launcher/releases/download/v2.0.0/SHA256SUMS.txt) · [Release notes](https://github.com/yuniskh/legend-launcher/releases/tag/v2.0.0)
 
@@ -24,6 +26,8 @@ Both FPS figures in each row come from the same 30 seconds. The two rows cover d
 [See frame counts, display latency and how we picked the samples](https://github.com/yuniskh/legend-launcher/blob/c0a6abf2c9a999e6329cb8438dc140c2366baf62/benchmarks/README.md#vodka-081-highlights)
 
 ## Add your first program
+
+Already using **VODKA** or **LARP City**? Pick the launcher you normally open for that setup in step 2. If you use both, create a separate profile for each and choose your favorite as the default. Neither program is required by Legend.
 
 1. Extract the ZIP and open **Legends Launcher.exe** as a standard Windows user.
 2. Select **Add program** and pick a trusted local `.exe`. Use the program's own launcher if it needs one.
