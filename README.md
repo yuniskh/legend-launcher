@@ -4,7 +4,24 @@ A Windows launcher for programs you already have. Give each profile a name, a wo
 
 [**Download for Windows x64**](https://github.com/yuniskh/legend-launcher/releases/download/v2.0.0/Legend-Launcher-win-x64.zip) · [Check the SHA-256](https://github.com/yuniskh/legend-launcher/releases/download/v2.0.0/SHA256SUMS.txt) · [Release notes](https://github.com/yuniskh/legend-launcher/releases/tag/v2.0.0)
 
-![Legend 2.0 showing the new local library on first start](Legend/Preview.png)
+## VODKA performance on the RTX 5090
+
+**1440p · DLSS Quality · Reflex on · 120 FPS render cap**
+
+**VODKA 0.8.1** · Best verified 30-second samples per mode, recorded before Legend 2.0. Full sessions included slower stretches.
+
+| DLSS Frame Generation | Rendered FPS (real) | Displayed FPS | Mean frame interval |
+| :--- | ---: | ---: | ---: |
+| 2× | **61.64** | 123.28 | 16.22 ms |
+| 4× | 51.70 | **206.79** | 19.34 ms |
+
+**Rendered FPS** counts frames the game produced. **Displayed FPS** includes the extra frames DLSS generated. The last column shows the average time between rendered frames.
+
+Both FPS figures in each row come from the same 30 seconds. The two rows cover different scenes, so they don’t measure the effect of switching modes.
+
+**VODKA 0.9.0** passed offline setup checks. Gameplay performance is untested.
+
+[See frame counts, display latency and how we picked the samples](https://github.com/yuniskh/legend-launcher/blob/c0a6abf2c9a999e6329cb8438dc140c2366baf62/benchmarks/README.md#vodka-081-highlights)
 
 ## Add your first program
 
@@ -25,10 +42,6 @@ Choose **Edit profile → Link INI** to connect an existing UTF-8 settings file.
 This is a fresh, independent implementation. It starts with an empty library. It does not install game runtimes, migrate saves or change older installations. If an existing setup needs a specific launch procedure, keep that setup and add its own trusted launcher as a program.
 
 Earlier versions offered integrations for VODKA, LARP City and FasterMP. Those projects are separate from Legend and retain their own licenses. [Legend 1.6.11](https://github.com/yuniskh/legend-launcher/releases/tag/v1.6.11) remains available for the previous workflow.
-
-### Historical performance
-
-On an RTX 5090 at 1440p with DLSS Quality, the best verified 30-second VODKA 0.8.1 samples reached **61.64 rendered / 123.28 displayed FPS** at 2× frame generation and **51.70 rendered / 206.79 displayed FPS** at 4×. Displayed FPS includes generated frames. The scenes differed. These measurements describe the earlier runtime and cannot predict performance in Legend 2.0. VODKA 0.9.0 gameplay remains untested. [Measurement details](https://github.com/yuniskh/legend-launcher/blob/c0a6abf2c9a999e6329cb8438dc140c2366baf62/benchmarks/README.md)
 
 ## Privacy and requirements
 
